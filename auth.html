@@ -174,7 +174,7 @@ form.addEventListener("submit", async (event) => {
 
       if (error) throw error;
 
-      showMessage("Login successful! Your account is authenticated.");
+      window.location.href = "dashboard.html";
     }
 
   } catch (error) {
@@ -190,8 +190,8 @@ document.getElementById("forgotBtn").addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
 
   if (!email) {
-    window.location.href = "dashboard.html";
-    return;
+  showMessage("Enter your email address first.");
+  return;
   }
 
   const { error } = await client.auth.resetPasswordForEmail(email);
