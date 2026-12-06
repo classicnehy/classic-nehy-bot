@@ -1,1 +1,210 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d18">
+  <title>CLASSIC NEHY BOT</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #090d18;
+      color: #f5f7ff;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 7%;
+      border-bottom: 1px solid #20283b;
+    }
+    .logo { font-size: 19px; font-weight: 800; }
+    .logo span { color: #36b8ff; }
+    nav a {
+      color: #aeb9ce;
+      text-decoration: none;
+      margin-left: 20px;
+      font-size: 14px;
+    }
+    .hero {
+      text-align: center;
+      padding: 85px 20px 65px;
+      max-width: 850px;
+      margin: auto;
+    }
+    .tag {
+      display: inline-block;
+      color: #55c7ff;
+      border: 1px solid #244e6c;
+      background: #102236;
+      padding: 8px 15px;
+      border-radius: 30px;
+      font-size: 12px;
+      margin-bottom: 25px;
+    }
+    h1 {
+      font-size: clamp(38px, 8vw, 65px);
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    h1 span { color: #36b8ff; }
+    .hero p {
+      color: #aeb9ce;
+      line-height: 1.8;
+      max-width: 600px;
+      margin: 0 auto 30px;
+    }
+    .button {
+      display: inline-block;
+      background: #168fe0;
+      color: white;
+      padding: 14px 25px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    section { padding: 45px 7%; }
+    .section-title { text-align: center; margin-bottom: 30px; }
+    .section-title p { color: #9eabc1; margin-top: 10px; }
+    .status {
+      max-width: 650px;
+      margin: auto;
+      background: #111a2b;
+      border: 1px solid #25334b;
+      border-radius: 15px;
+      padding: 25px;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 15px 0;
+      color: #bdc8dc;
+    }
+    .offline { color: #ffbd69; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
+    }
+    .feature {
+      background: #111a2b;
+      border: 1px solid #25334b;
+      padding: 23px;
+      border-radius: 13px;
+    }
+    .feature h3 { margin-bottom: 12px; }
+    .feature p {
+      color: #aeb9ce;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    footer {
+      text-align: center;
+      border-top: 1px solid #20283b;
+      padding: 25px;
+      color: #8794aa;
+      font-size: 13px;
+    }
+    @media(max-width: 600px) {
+      header { padding: 18px 5%; }
+      nav a { margin-left: 10px; font-size: 12px; }
+      .hero { padding-top: 65px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CLASSIC <span>NEHY</span> BOT</div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#features">Features</a>
+    <a href="#status">Status</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero" id="home">
+    <div class="tag">YOUR WHATSAPP AUTOMATION PLATFORM</div>
+    <h1>Meet <span>CLASSIC NEHY BOT</span></h1>
+    <p>
+      Manage your bot, customize your settings and explore
+      powerful automation features from one simple dashboard.
+    </p>
+    <a href="#status" class="button">Explore Dashboard</a>
+  </div>
+
+  <section id="status">
+    <div class="section-title">
+      <h2>Bot Overview</h2>
+      <p>Your bot connection information</p>
+    </div>
+    <div class="status">
+      <div class="status-row">
+        <span>Bot Name</span>
+        <strong>CLASSIC NEHY BOT</strong>
+      </div>
+      <div class="status-row">
+        <span>Owner</span>
+        <strong>Classic Nehy</strong>
+      </div>
+      <div class="status-row">
+        <span>Connection</span>
+        <strong class="offline">Not connected</strong>
+      </div>
+      <div class="status-row">
+        <span>Default Prefix</span>
+        <strong>.</strong>
+      </div>
+      <div class="status-row">
+        <span>Bot Mode</span>
+        <strong>Private</strong>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="section-title">
+      <h2>Powerful Features</h2>
+      <p>Tools planned for your bot platform</p>
+    </div>
+    <div class="grid">
+      <div class="feature">
+        <h3>⚙️ Bot Settings</h3>
+        <p>Customize your bot prefix, mode and preferences.</p>
+      </div>
+      <div class="feature">
+        <h3>🤖 Auto Reply</h3>
+        <p>Configure automatic responses to incoming messages.</p>
+      </div>
+      <div class="feature">
+        <h3>✨ AI Assistant</h3>
+        <p>Plan intelligent responses using an AI service.</p>
+      </div>
+      <div class="feature">
+        <h3>📊 Dashboard</h3>
+        <p>Manage your account and view bot activity.</p>
+      </div>
+      <div class="feature">
+        <h3>👥 User Management</h3>
+        <p>Manage users and their individual bot settings.</p>
+      </div>
+      <div class="feature">
+        <h3>🔐 Security</h3>
+        <p>Protect user accounts and private configuration.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2026 CLASSIC NEHY BOT. Created by Classic Nehy.
+</footer>
+
+</body>
+</html>
+
