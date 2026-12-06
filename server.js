@@ -1,31 +1,37 @@
 import express from "express";
 import cors from "cors";
 import pino from "pino";
-import makeWASocket, {
+import * as baileys from "@whiskeysockets/baileys";
+import { createClient } from "@supabase/supabase-js";
+
+const makeWASocket = baileys.default || baileys.makeWASocket;
+const {
   DisconnectReason,
   initAuthCreds,
   BufferJSON,
   proto,
   fetchLatestBaileysVersion
-} from "@whiskeysockets/baileys";
-import { createClient } from "@supabase/supabase-js";
+} = baileys;
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+const supabase =
+  SUPABASE_URL && SUPABASE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
 let sock = null;
 let botStatus = "Not connected";
 
-// Custom Supabase Auth State so Render restarts never log your bot out
 async function useSupabaseAuthState() {
   const writeData = async (data, id) => {
+    if (!supabase) return;
     const serialized = JSON.parse(JSON.stringify(data, BufferJSON.replacer));
     await supabase
       .from("whatsapp_sessions")
@@ -33,6 +39,7 @@ async function useSupabaseAuthState() {
   };
 
   const readData = async (id) => {
+    if (!supabase) return null;
     const { data } = await supabase
       .from("whatsapp_sessions")
       .select("data")
@@ -43,6 +50,7 @@ async function useSupabaseAuthState() {
   };
 
   const removeData = async (id) => {
+    if (!supabase) return;
     await supabase.from("whatsapp_sessions").delete().eq("id", id);
   };
 
@@ -103,8 +111,9 @@ async function startWhatsApp() {
       botStatus = "Not connected";
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       if (statusCode === DisconnectReason.loggedOut) {
-        console.log("Logged out from WhatsApp. Clearing session...");
-        await supabase.from("whatsapp_sessions").delete().neq("id", "");
+        if (supabase) {
+          await supabase.from("whatsapp_sessions").delete().neq("id", "");
+        }
       } else {
         startWhatsApp();
       }
@@ -129,16 +138,15 @@ async function startWhatsApp() {
   });
 }
 
-// Your original health check endpoint
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "online",
     service: "CLASSIC NEHY BOT Backend",
-    whatsapp: botStatus
+    whatsapp: botStatus,
+    supabaseConfigured: Boolean(supabase)
   });
 });
 
-// Request an 8-digit pairing code from your Cloudflare frontend
 app.post("/pair", async (req, res) => {
   const { phoneNumber } = req.body;
   if (!phoneNumber) {
@@ -158,13 +166,18 @@ app.post("/pair", async (req, res) => {
 
 app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Backend running on port ${PORT}`);
-  // Auto-resume existing session from Supabase if already paired
-  const { data } = await supabase
-    .from("whatsapp_sessions")
-    .select("id")
-    .eq("id", "creds")
-    .single();
-  if (data) {
-    startWhatsApp();
+  if (!supabase) {
+    console.warn("WARNING: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing in Render Environment!");
+    return;
+  }
+  try {
+    const { data } = await supabase
+      .from("whatsapp_sessions")
+      .select("id")
+      .eq("id", "creds")
+      .single();
+    if (data) startWhatsApp();
+  } catch (e) {
+    console.error("Session check skipped:", e.message);
   }
 });
