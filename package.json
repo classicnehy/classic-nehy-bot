@@ -1,0 +1,10 @@
+
+{
+  "name": "classic-nehy-bot",
+  "version": "1.0.0",
+  "description": "CLASSIC NEHY BOT backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
