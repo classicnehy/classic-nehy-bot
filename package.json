@@ -1,10 +1,16 @@
-
 {
-  "name": "classic-nehy-bot",
+  "name": "classic-nehy-bot-backend",
   "version": "1.0.0",
-  "description": "CLASSIC NEHY BOT backend",
-  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@supabase/supabase-js": "^2.49.1",
+    "@whiskeysockets/baileys": "^6.7.16",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pino": "^9.6.0"
   }
 }
