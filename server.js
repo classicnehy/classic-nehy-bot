@@ -8,11 +8,10 @@ import { createClient } from "@supabase/supabase-js";
 const makeWASocket = baileys.default || baileys.makeWASocket;
 const {
   DisconnectReason,
-  initAuthCreds,
+  useMultiFileAuthState,
   BufferJSON,
-  proto,
   Browsers,
-  makeCacheableSignalKeyStore
+  fetchLatestBaileysVersion
 } = baileys;
 
 const app = express();
@@ -33,68 +32,38 @@ let sock = null;
 let botStatus = "Not connected";
 let latestQrDataUrl = null;
 
-async function useSupabaseAuthState() {
-  const writeData = async (data, id) => {
-    if (!supabase) return;
-    const serialized = JSON.parse(JSON.stringify(data, BufferJSON.replacer));
-    await supabase
-      .from("whatsapp_sessions")
-      .upsert({ id, data: serialized, updated_at: new Date().toISOString() });
-  };
+async function saveSessionToSupabase() {
+  if (!supabase) return;
+  try {
+    const fs = await import("fs");
+    if (!fs.existsSync("./auth_info/creds.json")) return;
+    const raw = fs.readFileSync("./auth_info/creds.json", "utf-8");
+    await supabase.from("whatsapp_sessions").upsert({
+      id: "creds",
+      data: JSON.parse(raw),
+      updated_at: new Date().toISOString()
+    });
+  } catch (e) {
+    console.error("Failed to backup creds to Supabase:", e.message);
+  }
+}
 
-  const readData = async (id) => {
-    if (!supabase) return null;
+async function restoreSessionFromSupabase() {
+  if (!supabase) return false;
+  try {
+    const fs = await import("fs");
     const { data } = await supabase
       .from("whatsapp_sessions")
       .select("data")
-      .eq("id", id)
+      .eq("id", "creds")
       .maybeSingle();
-    if (!data) return null;
-    return JSON.parse(JSON.stringify(data.data), BufferJSON.reviver);
-  };
-
-  const removeData = async (id) => {
-    if (!supabase) return;
-    await supabase.from("whatsapp_sessions").delete().eq("id", id);
-  };
-
-  const creds = (await readData("creds")) || initAuthCreds();
-
-  return {
-    state: {
-      creds,
-      keys: makeCacheableSignalKeyStore(
-        {
-          get: async (type, ids) => {
-            const result = {};
-            await Promise.all(
-              ids.map(async (id) => {
-                let value = await readData(`${type}-${id}`);
-                if (type === "app-state-sync-key" && value) {
-                  value = proto.Message.AppStateSyncKeyData.fromObject(value);
-                }
-                result[id] = value;
-              })
-            );
-            return result;
-          },
-          set: async (data) => {
-            const tasks = [];
-            for (const category in data) {
-              for (const id in data[category]) {
-                const value = data[category][id];
-                const key = `${category}-${id}`;
-                tasks.push(value ? writeData(value, key) : removeData(key));
-              }
-            }
-            await Promise.all(tasks);
-          }
-        },
-        logger
-      )
-    },
-    saveCreds: () => writeData(creds, "creds")
-  };
+    if (!data?.data) return false;
+    fs.mkdirSync("./auth_info", { recursive: true });
+    fs.writeFileSync("./auth_info/creds.json", JSON.stringify(data.data));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function startWhatsApp(resetSession = false) {
@@ -106,27 +75,32 @@ async function startWhatsApp(resetSession = false) {
     sock = null;
   }
 
-  latestQrDataUrl = null;
-
-  if (resetSession && supabase) {
-    await supabase.from("whatsapp_sessions").delete().neq("id", "");
+  const fs = await import("fs");
+  if (resetSession) {
+    fs.rmSync("./auth_info", { recursive: true, force: true });
+    if (supabase) {
+      await supabase.from("whatsapp_sessions").delete().neq("id", "");
+    }
   }
 
-  const { state, saveCreds } = await useSupabaseAuthState();
+  const { state, saveCreds } = await useMultiFileAuthState("./auth_info");
+  const { version } = await fetchLatestBaileysVersion();
 
   sock = makeWASocket({
+    version,
     auth: state,
     logger,
-    browser: Browsers.macOS("Desktop"),
+    browser: Browsers.ubuntu("Chrome"),
     printQRInTerminal: false,
-    markOnlineOnConnect: false,
     syncFullHistory: false,
     connectTimeoutMs: 60000,
-    defaultQueryTimeoutMs: 60000,
-    keepAliveIntervalMs: 25000
+    defaultQueryTimeoutMs: 60000
   });
 
-  sock.ev.on("creds.update", saveCreds);
+  sock.ev.on("creds.update", async () => {
+    await saveCreds();
+    await saveSessionToSupabase();
+  });
 
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
     if (qr) {
@@ -136,22 +110,21 @@ async function startWhatsApp(resetSession = false) {
     if (connection === "open") {
       botStatus = "Connected";
       latestQrDataUrl = null;
+      await saveSessionToSupabase();
       console.log("CLASSIC NEHY BOT connected to WhatsApp!");
     } else if (connection === "close") {
       botStatus = "Not connected";
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      console.log("Connection closed, status code:", statusCode);
+      console.log("Closed with code:", statusCode);
 
       if (statusCode === DisconnectReason.loggedOut) {
+        fs.rmSync("./auth_info", { recursive: true, force: true });
         if (supabase) {
           await supabase.from("whatsapp_sessions").delete().neq("id", "");
         }
         sock = null;
       } else if (statusCode === DisconnectReason.restartRequired) {
-        console.log("Restarting socket after pairing...");
         startWhatsApp(false);
-      } else {
-        setTimeout(() => startWhatsApp(false), 3000);
       }
     }
   });
@@ -183,19 +156,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Get QR code image for instant scanning
-app.get("/qr", async (req, res) => {
-  if (botStatus === "Connected") {
-    return res.json({ status: "Connected" });
-  }
-  if (!sock) {
-    await startWhatsApp(true);
-    await new Promise((r) => setTimeout(r, 2500));
-  }
-  res.json({ status: botStatus, qr: latestQrDataUrl });
-});
-
-// Request 8-digit pairing code
 app.post("/pair", async (req, res) => {
   const { phoneNumber } = req.body;
   if (!phoneNumber) {
@@ -216,15 +176,6 @@ app.post("/pair", async (req, res) => {
 
 app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Backend running on port ${PORT}`);
-  if (!supabase) return;
-  try {
-    const { data } = await supabase
-      .from("whatsapp_sessions")
-      .select("id")
-      .eq("id", "creds")
-      .maybeSingle();
-    if (data) startWhatsApp(false);
-  } catch (e) {
-    console.error("Session check skipped:", e.message);
-  }
+  const restored = await restoreSessionFromSupabase();
+  if (restored) startWhatsApp(false);
 });
