@@ -1,9 +1,11 @@
 {
-  "name": "classic-nehy-bot-backend",
+  "name": "classic-nehy-bot",
   "version": "1.0.0",
+  "description": "CLASSIC NEHY BOT backend",
+  "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
