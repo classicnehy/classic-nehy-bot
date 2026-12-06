@@ -1,22 +1,30 @@
 import axios from "axios";
+import QRCode from "qrcode";
 import * as baileys from "@whiskeysockets/baileys";
 import { Sticker, StickerTypes } from "wa-sticker-formatter";
 
 const { downloadMediaMessage } = baileys;
 
-// Live runtime toggles (controlled via WhatsApp commands)
+export const OWNER_NUMBER = "255762559055";
+export const OWNER_JID = `${OWNER_NUMBER}@s.whatsapp.net`;
+
 export const botState = {
   prefix: ".",
   mode: "private",
-  autostatus: false,
+  autoviewstatus: true,
+  autoreactstatus: true,
   autotyping: false,
+  autorecording: false,
   autoreact: false,
   anticall: false,
-  antidelete: false,
+  antidelete: true,
   chatbot: false,
   antilinkGroups: new Set(),
+  welcomeGroups: new Set(),
+  goodbyeGroups: new Set(),
   sudoUsers: new Set(),
-  riddles: new Map()
+  riddles: new Map(),
+  messageStore: new Map()
 };
 
 function formatUptime(seconds) {
@@ -39,33 +47,42 @@ export function buildFullMenu(pushName, pingMs, prefix) {
 ├▢🕐 *${now}*
 ├▢⏱️ Uptime: *${uptime}*
 ├▢📶 Ping: *${pingMs}ms*
-├▢🔖 Version: *v1.0.0*
+├▢🔖 Version: *v1.2.0*
+├▢📚 Commands: *68*
 ├▢🔑 Prefix: *[ ${prefix} ]*
 ├▢🔒 Mode: *${botState.mode.toUpperCase()}*
 ╚════════◇◆◇═══════╝
 
 ╔═══════════════╗
-👑 *OWNER*
+  👑 *OWNER*
 ╠───────────────╣
-║ ➣ *${prefix}mode* (public/private)
+║ ➣ *${prefix}mode*
 ║ ➣ *${prefix}settings*
 ║ ➣ *${prefix}setprefix*
 ║ ➣ *${prefix}delprefix*
-║ ➣ *${prefix}autostatus* (on/off)
-║ ➣ *${prefix}autotyping* (on/off)
-║ ➣ *${prefix}autoreact* (on/off)
-║ ➣ *${prefix}anticall* (on/off)
-║ ➣ *${prefix}antidelete* (on/off)
-║ ➣ *${prefix}chatbot* (on/off)
-║ ➣ *${prefix}vv* (view once)
-║ ➣ *${prefix}addsudo* / *${prefix}delsudo*
-║ ➣ *${prefix}block* / *${prefix}unblock*
-║ ➣ *${prefix}join* / *${prefix}leavegc*
+║ ➣ *${prefix}autoviewstatus*
+║ ➣ *${prefix}autoreactstatus*
+║ ➣ *${prefix}poststatus*
+║ ➣ *${prefix}save*
+║ ➣ *${prefix}autotyping*
+║ ➣ *${prefix}autorecording*
+║ ➣ *${prefix}autoreact*
+║ ➣ *${prefix}anticall*
+║ ➣ *${prefix}antidelete*
+║ ➣ *${prefix}chatbot*
+║ ➣ *${prefix}vv*
+║ ➣ *${prefix}addsudo*
+║ ➣ *${prefix}delsudo*
+║ ➣ *${prefix}sudolist*
+║ ➣ *${prefix}block*
+║ ➣ *${prefix}unblock*
+║ ➣ *${prefix}join*
+║ ➣ *${prefix}leavegc*
 ║ ➣ *${prefix}setbotbio*
 ╚═══════════════╝
 
 ╔═══════════════╗
-💻 *BOT*
+  💻 *BOT*
 ╠───────────────╣
 ║ ➣ *${prefix}menu*
 ║ ➣ *${prefix}owner*
@@ -75,60 +92,78 @@ export function buildFullMenu(pushName, pingMs, prefix) {
 ╚═══════════════╝
 
 ╔═══════════════╗
-👥 *GROUP*
+  👥 *GROUP*
 ╠───────────────╣
-║ ➣ *${prefix}kick* / *${prefix}add*
-║ ➣ *${prefix}promote* / *${prefix}demote*
-║ ➣ *${prefix}mute* / *${prefix}unmute*
-║ ➣ *${prefix}antilink* (on/off)
-║ ➣ *${prefix}grouplink* / *${prefix}revoke*
-║ ➣ *${prefix}tagall* / *${prefix}hidetag*
-║ ➣ *${prefix}groupinfo* / *${prefix}jid*
+║ ➣ *${prefix}add*
+║ ➣ *${prefix}kick*
+║ ➣ *${prefix}promote*
+║ ➣ *${prefix}demote*
+║ ➣ *${prefix}mute*
+║ ➣ *${prefix}unmute*
+║ ➣ *${prefix}antilink*
+║ ➣ *${prefix}welcome*
+║ ➣ *${prefix}goodbye*
+║ ➣ *${prefix}poll*
+║ ➣ *${prefix}grouplink*
+║ ➣ *${prefix}revoke*
+║ ➣ *${prefix}tagall*
+║ ➣ *${prefix}hidetag*
+║ ➣ *${prefix}groupinfo*
+║ ➣ *${prefix}jid*
 ║ ➣ *${prefix}delete*
 ╚═══════════════╝
 
 ╔═══════════════╗
-🤖 *AI & TOOLS*
+  🤖 *AI & TOOLS*
 ╠───────────────╣
-║ ➣ *${prefix}ai* <question>
-║ ➣ *${prefix}gpt* <question>
-║ ➣ *${prefix}translate* <lang> <text>
-║ ➣ *${prefix}weather* <city>
-║ ➣ *${prefix}calc* <math>
-║ ➣ *${prefix}qr* <text>
-║ ➣ *${prefix}shorturl* <url>
-║ ➣ *${prefix}wiki* <topic>
-║ ➣ *${prefix}lyrics* <song>
-║ ➣ *${prefix}base64* / *${prefix}reverse*
+║ ➣ *${prefix}ai*
+║ ➣ *${prefix}gpt*
+║ ➣ *${prefix}translate*
+║ ➣ *${prefix}weather*
+║ ➣ *${prefix}calc*
+║ ➣ *${prefix}qr*
+║ ➣ *${prefix}shorturl*
+║ ➣ *${prefix}wiki*
+║ ➣ *${prefix}base64*
+║ ➣ *${prefix}reverse*
 ╚═══════════════╝
 
 ╔═══════════════╗
-🎨 *CONVERTER*
+  🎨 *CONVERTER*
 ╠───────────────╣
-║ ➣ *${prefix}sticker* / *${prefix}s*
+║ ➣ *${prefix}sticker*
+║ ➣ *${prefix}s*
 ║ ➣ *${prefix}toimg*
 ╚═══════════════╝
 
 ╔═══════════════╗
-🎮 *GAMES & FUN*
+  🎮 *GAMES & FUN*
 ╠───────────────╣
-║ ➣ *${prefix}riddle* / *${prefix}answer*
-║ ➣ *${prefix}trivia*
-║ ➣ *${prefix}8ball* <question>
-║ ➣ *${prefix}dice* / *${prefix}coin*
-║ ➣ *${prefix}rps* <rock/paper/scissors>
-║ ➣ *${prefix}joke* / *${prefix}fact*
-║ ➣ *${prefix}quote* / *${prefix}roast*
-║ ➣ *${prefix}ship* / *${prefix}simp*
-║ ➣ *${prefix}animepic* / *${prefix}waifu*
+║ ➣ *${prefix}riddle*
+║ ➣ *${prefix}answer*
+║ ➣ *${prefix}8ball*
+║ ➣ *${prefix}dice*
+║ ➣ *${prefix}coin*
+║ ➣ *${prefix}rps*
+║ ➣ *${prefix}truth*
+║ ➣ *${prefix}dare*
+║ ➣ *${prefix}joke*
+║ ➣ *${prefix}fact*
+║ ➣ *${prefix}quote*
+║ ➣ *${prefix}roast*
+║ ➣ *${prefix}ship*
+║ ➣ *${prefix}simp*
+║ ➣ *${prefix}animepic*
+║ ➣ *${prefix}waifu*
 ╚═══════════════╝
 
 ╔══════════════════╗
-      *ABOUT US*
+        *ABOUT US*
 ╠──────────────────╣
-*CLASSIC NEHY BOT ❤️‍🔥*
-Creator: *Dkt.Classic Nehy*
-Thanks For Using Our Bot🙏
+ *CLASSIC NEHY BOT ❤️‍🔥*
+  Creator: *Dkt.Classic Nehy*
+  Contact: *+255762559055*
+  Thanks For Using Our Bot🙏
 ╚══════════════════╝`;
 }
 
@@ -137,7 +172,6 @@ export async function handleCommand({
   msg,
   command,
   args,
-  fullText,
   isOwner,
   sendBotMessage,
   setBotModeInDb,
@@ -182,10 +216,30 @@ export async function handleCommand({
   }
 
   if (command === "owner") {
+    const vcard =
+      "BEGIN:VCARD\n" +
+      "VERSION:3.0\n" +
+      "FN:Dkt.Classic Nehy\n" +
+      "ORG:CLASSIC NEHY BOT;\n" +
+      `TEL;type=CELL;type=VOICE;waid=${OWNER_NUMBER}:+${OWNER_NUMBER}\n` +
+      "END:VCARD";
+
+    await sock.sendMessage(
+      chatJid,
+      {
+        contacts: {
+          displayName: "Dkt.Classic Nehy",
+          contacts: [{ vcard }]
+        }
+      },
+      { quoted: msg }
+    );
+
     return reply(
-      `👑 *BOT OWNER*\n` +
+      `👑 *BOT OWNER CONTACT*\n\n` +
       `• *Name:* Dkt.Classic Nehy\n` +
-      `• *Bot:* CLASSIC NEHY BOT v1.0.0`
+      `• *WhatsApp:* +${OWNER_NUMBER}\n` +
+      `• *Direct Chat:* https://wa.me{OWNER_NUMBER}`
     );
   }
 
@@ -217,18 +271,30 @@ export async function handleCommand({
   if (command === "settings") {
     if (!isOwner) return reply("❌ Owner only command.");
     return reply(
-      `⚙️ *BOT SETTINGS*\n\n` +
+      `⚙️ *CLASSIC NEHY BOT SETTINGS*\n\n` +
       `• *Mode:* ${botState.mode.toUpperCase()}\n` +
       `• *Prefix:* ${botState.prefix}\n` +
-      `• *AutoStatus:* ${botState.autostatus ? "ON ✅" : "OFF ❌"}\n` +
+      `• *AutoViewStatus:* ${botState.autoviewstatus ? "ON ✅" : "OFF ❌"}\n` +
+      `• *AutoReactStatus:* ${botState.autoreactstatus ? "ON ✅" : "OFF ❌"}\n` +
       `• *AutoTyping:* ${botState.autotyping ? "ON ✅" : "OFF ❌"}\n` +
+      `• *AutoRecording:* ${botState.autorecording ? "ON ✅" : "OFF ❌"}\n` +
       `• *AutoReact:* ${botState.autoreact ? "ON ✅" : "OFF ❌"}\n` +
       `• *AntiCall:* ${botState.anticall ? "ON ✅" : "OFF ❌"}\n` +
+      `• *AntiDelete:* ${botState.antidelete ? "ON ✅" : "OFF ❌"}\n` +
       `• *Chatbot:* ${botState.chatbot ? "ON ✅" : "OFF ❌"}`
     );
   }
 
-  const toggles = ["autostatus", "autotyping", "autoreact", "anticall", "antidelete", "chatbot"];
+  const toggles = [
+    "autoviewstatus",
+    "autoreactstatus",
+    "autotyping",
+    "autorecording",
+    "autoreact",
+    "anticall",
+    "antidelete",
+    "chatbot"
+  ];
   if (toggles.includes(command)) {
     if (!isOwner) return reply("❌ Owner only command.");
     const val = (args[0] || "").toLowerCase();
@@ -239,12 +305,80 @@ export async function handleCommand({
     return reply(`✅ *${command.toUpperCase()}* is now *${val.toUpperCase()}*.`);
   }
 
+  if (command === "poststatus") {
+    if (!isOwner) return reply("❌ Owner only command.");
+    const statusText = args.join(" ");
+    if (!statusText) return reply(`Usage: *${p}poststatus Hello from CLASSIC NEHY BOT!*`);
+    await sock.sendMessage(
+      "status@broadcast",
+      { text: statusText },
+      { backgroundColor: "#0b1020", font: 1 }
+    );
+    return reply("✅ Posted text status to your WhatsApp Status!");
+  }
+
+  if (command === "save") {
+    if (!isOwner) return reply("❌ Owner only command.");
+    const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+    if (!quoted) return reply(`Reply to a status image or video with *${p}save*`);
+    try {
+      const buffer = await downloadMediaMessage({ message: quoted }, "buffer", {}, { logger });
+      if (quoted.imageMessage) {
+        return sock.sendMessage(OWNER_JID, { image: buffer, caption: "📥 Saved Status" });
+      }
+      if (quoted.videoMessage) {
+        return sock.sendMessage(OWNER_JID, { video: buffer, caption: "📥 Saved Status" });
+      }
+      return reply("❌ Only image or video statuses can be saved.");
+    } catch (e) {
+      return reply("❌ Failed to save status: " + e.message);
+    }
+  }
+
+  if (command === "addsudo" || command === "delsudo") {
+    if (!isOwner) return reply("❌ Owner only command.");
+    const target =
+      msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
+      msg.message?.extendedTextMessage?.contextInfo?.participant ||
+      (args[0] ? args[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net" : null);
+    if (!target) return reply(`Tag, reply to, or enter a number: *${p}${command} 2557...*`);
+    if (command === "addsudo") {
+      botState.sudoUsers.add(target);
+      return reply(`✅ Added @${target.split("@")[0]} to Sudo users.`);
+    } else {
+      botState.sudoUsers.delete(target);
+      return reply(`✅ Removed @${target.split("@")[0]} from Sudo users.`);
+    }
+  }
+
+  if (command === "sudolist") {
+    if (!isOwner) return reply("❌ Owner only command.");
+    const list = Array.from(botState.sudoUsers);
+    if (!list.length) return reply("📋 Sudo list is currently empty.");
+    return reply("👑 *SUDO USERS:*\n" + list.map((u) => `• @${u.split("@")[0]}`).join("\n"));
+  }
+
   if (command === "setbotbio") {
     if (!isOwner) return reply("❌ Owner only command.");
     const bio = args.join(" ");
     if (!bio) return reply(`Usage: *${p}setbotbio Powered by CLASSIC NEHY BOT*`);
     await sock.updateProfileStatus(bio);
     return reply("✅ WhatsApp bio updated!");
+  }
+
+  if (command === "join") {
+    if (!isOwner) return reply("❌ Owner only command.");
+    const link = args[0] || "";
+    const match = link.match(/chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/);
+    if (!match) return reply(`Usage: *${p}join https://whatsapp.com...*`);
+    await sock.groupAcceptInvite(match[1]);
+    return reply("✅ Joined the group!");
+  }
+
+  if (command === "leavegc") {
+    if (!isOwner || !isGroup) return reply("❌ Owner only in groups.");
+    await reply("👋 Goodbye! Leaving group...");
+    return sock.groupLeave(chatJid);
   }
 
   if (command === "block" || command === "unblock") {
@@ -268,12 +402,7 @@ export async function handleCommand({
     if (!viewOnce?.imageMessage && !viewOnce?.videoMessage) {
       return reply(`Reply to a View-Once photo or video with *${p}vv*`);
     }
-    const buffer = await downloadMediaMessage(
-      { message: viewOnce },
-      "buffer",
-      {},
-      { logger }
-    );
+    const buffer = await downloadMediaMessage({ message: viewOnce }, "buffer", {}, { logger });
     if (viewOnce.imageMessage) {
       return sock.sendMessage(chatJid, { image: buffer, caption: "🔓 View-Once Recovered" });
     }
@@ -283,7 +412,26 @@ export async function handleCommand({
   }
 
   // ==================== GROUP COMMANDS ====================
-  if (["kick", "add", "promote", "demote", "mute", "unmute", "antilink", "grouplink", "revoke", "tagall", "hidetag", "groupinfo"].includes(command)) {
+  if (
+    [
+      "kick",
+      "add",
+      "promote",
+      "demote",
+      "mute",
+      "unmute",
+      "antilink",
+      "welcome",
+      "goodbye",
+      "poll",
+      "grouplink",
+      "revoke",
+      "tagall",
+      "hidetag",
+      "groupinfo",
+      "delete"
+    ].includes(command)
+  ) {
     if (!isGroup) return reply("❌ This command only works in groups.");
     const meta = await sock.groupMetadata(chatJid);
     const admins = meta.participants.filter((x) => x.admin).map((x) => x.id);
@@ -308,6 +456,53 @@ export async function handleCommand({
         return reply("🛡️ *Anti-Link* disabled for this group.");
       }
       return reply(`Usage: *${p}antilink on* or *${p}antilink off*`);
+    }
+    if (command === "welcome") {
+      const opt = (args[0] || "").toLowerCase();
+      if (opt === "on") {
+        botState.welcomeGroups.add(chatJid);
+        return reply("👋 *Welcome messages* enabled for this group.");
+      } else if (opt === "off") {
+        botState.welcomeGroups.delete(chatJid);
+        return reply("👋 *Welcome messages* disabled for this group.");
+      }
+      return reply(`Usage: *${p}welcome on* or *${p}welcome off*`);
+    }
+    if (command === "goodbye") {
+      const opt = (args[0] || "").toLowerCase();
+      if (opt === "on") {
+        botState.goodbyeGroups.add(chatJid);
+        return reply("🚪 *Goodbye messages* enabled for this group.");
+      } else if (opt === "off") {
+        botState.goodbyeGroups.delete(chatJid);
+        return reply("🚪 *Goodbye messages* disabled for this group.");
+      }
+      return reply(`Usage: *${p}goodbye on* or *${p}goodbye off*`);
+    }
+    if (command === "poll") {
+      const parts = args.join(" ").split("|").map((s) => s.trim()).filter(Boolean);
+      if (parts.length < 3) {
+        return reply(`Usage: *${p}poll Question? | Option 1 | Option 2*`);
+      }
+      return sock.sendMessage(chatJid, {
+        poll: {
+          name: parts[0],
+          values: parts.slice(1),
+          selectableCount: 1
+        }
+      });
+    }
+    if (command === "delete") {
+      const ctx = msg.message?.extendedTextMessage?.contextInfo;
+      if (!ctx?.stanzaId) return reply(`Reply to a message with *${p}delete*`);
+      return sock.sendMessage(chatJid, {
+        delete: {
+          remoteJid: chatJid,
+          fromMe: ctx.participant === sock.user?.id?.split(":")[0] + "@s.whatsapp.net",
+          id: ctx.stanzaId,
+          participant: ctx.participant
+        }
+      });
     }
     if (command === "grouplink") {
       const code = await sock.groupInviteCode(chatJid);
@@ -346,7 +541,7 @@ export async function handleCommand({
       msg.message?.extendedTextMessage?.contextInfo?.participant ||
       (args[0] ? args[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net" : null);
 
-    if (!target) return reply(`Tag or reply to a member first.`);
+    if (!target) return reply("Tag or reply to a member first.");
 
     if (command === "kick") {
       await sock.groupParticipantsUpdate(chatJid, [target], "remove");
@@ -375,7 +570,6 @@ export async function handleCommand({
     const prompt = args.join(" ");
     if (!prompt) return reply(`Ask something: *${p}ai Explain quantum computing*`);
     try {
-      // Uses Gemini API if GEMINI_API_KEY is set in Render, otherwise free Pollinations text API
       if (process.env.GEMINI_API_KEY) {
         const res = await axios.post(
           `https://googleapis.com{process.env.GEMINI_API_KEY}`,
@@ -416,7 +610,6 @@ export async function handleCommand({
   if (command === "qr") {
     const data = args.join(" ");
     if (!data) return reply(`Usage: *${p}qr https://google.com*`);
-    const QRCode = (await import("qrcode")).default;
     const buf = await QRCode.toBuffer(data);
     return sock.sendMessage(chatJid, { image: buf, caption: `📱 QR Code for: ${data}` });
   }
@@ -436,9 +629,7 @@ export async function handleCommand({
     const query = args.join(" ");
     if (!query) return reply(`Usage: *${p}wiki Tanzania*`);
     try {
-      const res = await axios.get(
-        `https://wikipedia.org{encodeURIComponent(query)}`
-      );
+      const res = await axios.get(`https://wikipedia.org{encodeURIComponent(query)}`);
       return reply(`📚 *${res.data.title}*\n\n${res.data.extract}`);
     } catch {
       return reply("❌ No Wikipedia article found.");
@@ -475,8 +666,7 @@ export async function handleCommand({
   if (command === "sticker" || command === "s") {
     const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     const targetMsg = quoted?.imageMessage || quoted?.videoMessage ? { message: quoted } : msg;
-    const hasMedia =
-      targetMsg.message?.imageMessage || targetMsg.message?.videoMessage;
+    const hasMedia = targetMsg.message?.imageMessage || targetMsg.message?.videoMessage;
 
     if (!hasMedia) return reply(`Send or reply to an image/short video with *${p}sticker*`);
 
@@ -492,6 +682,17 @@ export async function handleCommand({
       return sock.sendMessage(chatJid, { sticker: stickerBuf });
     } catch (e) {
       return reply("❌ Sticker creation failed: " + e.message);
+    }
+  }
+
+  if (command === "toimg") {
+    const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+    if (!quoted?.stickerMessage) return reply(`Reply to a non-animated sticker with *${p}toimg*`);
+    try {
+      const buffer = await downloadMediaMessage({ message: quoted }, "buffer", {}, { logger });
+      return sock.sendMessage(chatJid, { image: buffer, caption: "🖼️ Converted by CLASSIC NEHY BOT" });
+    } catch (e) {
+      return reply("❌ Failed to convert sticker: " + e.message);
     }
   }
 
@@ -534,6 +735,26 @@ export async function handleCommand({
       outcome = "I win! 😎";
     }
     return reply(`You chose *${user}*\nI chose *${bot}*\n\n*${outcome}*`);
+  }
+
+  if (command === "truth") {
+    const truths = [
+      "What is the biggest lie you have ever told?",
+      "Who is your secret crush right now?",
+      "What is the most embarrassing thing in your search history?",
+      "Have you ever ghosted someone and regretted it?"
+    ];
+    return reply(`🤫 *TRUTH:* ${truths[Math.floor(Math.random() * truths.length)]}`);
+  }
+
+  if (command === "dare") {
+    const dares = [
+      "Send a voice note singing your favorite song!",
+      "Change your WhatsApp bio to 'I love CLASSIC NEHY BOT' for 1 hour.",
+      "Text the 3rd person in your chat list 'I have a confession to make...'",
+      "Send the last photo in your gallery right now!"
+    ];
+    return reply(`🔥 *DARE:* ${dares[Math.floor(Math.random() * dares.length)]}`);
   }
 
   if (command === "riddle") {
