@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLASSIC NEHY BOT - Dashboard</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0b1020;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 40px auto;
+    }
+
+    .card {
+      background: #151e32;
+      border: 1px solid #293650;
+      border-radius: 14px;
+      padding: 22px;
+      margin: 18px 0;
+    }
+
+    h1 {
+      color: #55d6be;
+    }
+
+    .muted {
+      color: #aab6cc;
+    }
+
+    button {
+      background: #55d6be;
+      color: #07121b;
+      border: 0;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #message {
+      color: #ffb4b4;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <h1>CLASSIC NEHY BOT</h1>
+    <p class="muted">Your personal bot dashboard</p>
+
+    <div class="card">
+      <h2>Welcome</h2>
+      <p id="username">Loading account...</p>
+      <p id="email" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h2>WhatsApp Connection</h2>
+      <p>Status: Not connected</p>
+      <p class="muted">
+        WhatsApp integration has not been configured yet.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Bot Settings</h2>
+      <p>Mode: Private (default)</p>
+      <p>Command prefix: .</p>
+    </div>
+
+    <p id="message"></p>
+
+    <button id="logout">Log Out</button>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <script>
+    const client = window.supabase.createClient(
+      window.SUPABASE_URL,
+      window.SUPABASE_ANON_KEY
+    );
+
+    async function loadDashboard() {
+      const { data, error } = await client.auth.getSession();
+
+      if (error || !data.session) {
+        window.location.href = "auth.html";
+        return;
+      }
+
+      const user = data.session.user;
+
+      document.getElementById("username").textContent =
+        user.user_metadata?.full_name || "User";
+
+      document.getElementById("email").textContent =
+        user.email || "";
+    }
+
+    document.getElementById("logout").addEventListener("click", async () => {
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        document.getElementById("message").textContent =
+          "Logout failed. Please try again.";
+        return;
+      }
+
+      window.location.href = "auth.html";
+    });
+
+    loadDashboard();
+  </script>
+
+</body>
+</html>
