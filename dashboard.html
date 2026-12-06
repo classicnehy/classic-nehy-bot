@@ -2,132 +2,139 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CLASSIC NEHY BOT - Dashboard</title>
-
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #0b1020;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-
-    .container {
-      max-width: 700px;
-      margin: 40px auto;
-    }
-
-    .card {
-      background: #151e32;
-      border: 1px solid #293650;
-      border-radius: 14px;
-      padding: 22px;
-      margin: 18px 0;
-    }
-
-    h1 {
-      color: #55d6be;
-    }
-
-    .muted {
-      color: #aab6cc;
-    }
-
-    button {
-      background: #55d6be;
-      color: #07121b;
-      border: 0;
-      padding: 12px 22px;
-      border-radius: 8px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    #message {
-      color: #ffb4b4;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLASSIC NEHY BOT Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0b1020;color:white;font-family:Arial,sans-serif}
+main{max-width:700px;margin:30px auto}
+.card{background:#151e32;border:1px solid #293650;border-radius:15px;padding:22px;margin:18px 0}
+h1{color:#55d6be}
+.muted{color:#aab6cc}
+select,button{padding:13px;border-radius:8px;border:0;font-size:16px}
+select{background:#263650;color:white;width:100%;margin:12px 0}
+button{background:#55d6be;color:#07121b;font-weight:bold;cursor:pointer}
+#message{color:#55d6be}
+</style>
 </head>
-
 <body>
-  <main class="container">
+<main>
+<h1>CLASSIC NEHY BOT</h1>
+<p class="muted">Your personal bot dashboard</p>
 
-    <h1>CLASSIC NEHY BOT</h1>
-    <p class="muted">Your personal bot dashboard</p>
+<div class="card">
+<h2>Welcome</h2>
+<p id="username">Loading...</p>
+<p id="email" class="muted"></p>
+</div>
 
-    <div class="card">
-      <h2>Welcome</h2>
-      <p id="username">Loading account...</p>
-      <p id="email" class="muted"></p>
-    </div>
+<div class="card">
+<h2>WhatsApp Connection</h2>
+<p>Status: Not connected</p>
+<p class="muted">A real WhatsApp connection provider has not yet been configured.</p>
+</div>
 
-    <div class="card">
-      <h2>WhatsApp Connection</h2>
-      <p>Status: Not connected</p>
-      <p class="muted">
-        WhatsApp integration has not been configured yet.
-      </p>
-    </div>
+<div class="card">
+<h2>Bot Settings</h2>
+<label for="mode">Bot Mode</label>
+<select id="mode">
+<option value="private">Private</option>
+<option value="public">Public</option>
+</select>
+<p class="muted">Private: restrict bot commands to authorized users. Public: allow commands from users according to your bot's access rules.</p>
+<button id="save">Save Settings</button>
+<p id="message"></p>
+</div>
 
-    <div class="card">
-      <h2>Bot Settings</h2>
-      <p>Mode: Private (default)</p>
-      <p>Command prefix: .</p>
-    </div>
+<button id="logout">Log Out</button>
+</main>
 
-    <p id="message"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const client = window.supabase.createClient(
+  window.SUPABASE_URL,
+  window.SUPABASE_ANON_KEY
+);
 
-    <button id="logout">Log Out</button>
+let currentUser;
 
-  </main>
+async function start() {
+  const {data,error} = await client.auth.getSession();
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
+  if(error || !data.session) {
+    location.href = "auth.html";
+    return;
+  }
 
-  <script>
-    const client = window.supabase.createClient(
-      window.SUPABASE_URL,
-      window.SUPABASE_ANON_KEY
-    );
+  currentUser = data.session.user;
 
-    async function loadDashboard() {
-      const { data, error } = await client.auth.getSession();
+  document.getElementById("username").textContent =
+    currentUser.user_metadata?.full_name || "User";
 
-      if (error || !data.session) {
-        window.location.href = "auth.html";
-        return;
-      }
+  document.getElementById("email").textContent =
+    currentUser.email || "";
 
-      const user = data.session.user;
+  const {data:settings,error:loadError} = await client
+    .from("bot_settings")
+    .select("mode")
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
 
-      document.getElementById("username").textContent =
-        user.user_metadata?.full_name || "User";
+  if(loadError) {
+    document.getElementById("message").textContent =
+      "Could not load settings: " + loadError.message;
+    return;
+  }
 
-      document.getElementById("email").textContent =
-        user.email || "";
-    }
+  if(settings) {
+    document.getElementById("mode").value = settings.mode;
+  }
+}
 
-    document.getElementById("logout").addEventListener("click", async () => {
-      const { error } = await client.auth.signOut();
+document.getElementById("save").addEventListener("click",async()=>{
+  const mode = document.getElementById("mode").value;
+  const message = document.getElementById("message");
+  message.textContent = "Saving...";
 
-      if (error) {
-        document.getElementById("message").textContent =
-          "Logout failed. Please try again.";
-        return;
-      }
+  const {data:existing,error:checkError} = await client
+    .from("bot_settings")
+    .select("id")
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
 
-      window.location.href = "auth.html";
-    });
+  if(checkError) {
+    message.textContent = checkError.message;
+    return;
+  }
 
-    loadDashboard();
-  </script>
+  let result;
 
+  if(existing) {
+    result = await client
+      .from("bot_settings")
+      .update({mode})
+      .eq("user_id",currentUser.id);
+  } else {
+    result = await client
+      .from("bot_settings")
+      .insert({user_id:currentUser.id,mode});
+  }
+
+  if(result.error) {
+    message.textContent = "Save failed: " + result.error.message;
+  } else {
+    message.textContent = "Bot mode saved successfully!";
+  }
+});
+
+document.getElementById("logout").addEventListener("click",async()=>{
+  const {error} = await client.auth.signOut();
+  if(!error) location.href = "auth.html";
+});
+
+start();
+</script>
 </body>
 </html>
