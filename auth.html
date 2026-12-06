@@ -190,7 +190,7 @@ document.getElementById("forgotBtn").addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
 
   if (!email) {
-    showMessage("Enter your email address first.");
+    window.location.href = "dashboard.html";
     return;
   }
 
