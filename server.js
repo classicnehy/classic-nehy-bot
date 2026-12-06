@@ -9,7 +9,6 @@ const makeWASocket = baileys.default || baileys.makeWASocket;
 const {
   DisconnectReason,
   useMultiFileAuthState,
-  BufferJSON,
   Browsers,
   fetchLatestBaileysVersion
 } = baileys;
@@ -31,6 +30,52 @@ const logger = pino({ level: "silent" });
 let sock = null;
 let botStatus = "Not connected";
 let latestQrDataUrl = null;
+let welcomeSent = false;
+
+// Track bot's own sent message IDs so it never replies to itself in a loop
+const botSentIds = new Set();
+
+async function sendBotMessage(jid, content) {
+  const sent = await sock.sendMessage(jid, content);
+  if (sent?.key?.id) {
+    botSentIds.add(sent.key.id);
+    setTimeout(() => botSentIds.delete(sent.key.id), 60000);
+  }
+  return sent;
+}
+
+async function getBotMode() {
+  if (!supabase) return "private";
+  try {
+    const { data } = await supabase
+      .from("bot_settings")
+      .select("mode")
+      .limit(1)
+      .maybeSingle();
+    return data?.mode || "private";
+  } catch {
+    return "private";
+  }
+}
+
+async function setBotMode(newMode) {
+  if (!supabase) return;
+  try {
+    const { data: existing } = await supabase
+      .from("bot_settings")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      await supabase
+        .from("bot_settings")
+        .update({ mode: newMode })
+        .eq("id", existing.id);
+    }
+  } catch (e) {
+    console.error("Failed to update mode:", e.message);
+  }
+}
 
 async function saveSessionToSupabase() {
   if (!supabase) return;
@@ -77,6 +122,7 @@ async function startWhatsApp(resetSession = false) {
 
   const fs = await import("fs");
   if (resetSession) {
+    welcomeSent = false;
     fs.rmSync("./auth_info", { recursive: true, force: true });
     if (supabase) {
       await supabase.from("whatsapp_sessions").delete().neq("id", "");
@@ -112,12 +158,28 @@ async function startWhatsApp(resetSession = false) {
       latestQrDataUrl = null;
       await saveSessionToSupabase();
       console.log("CLASSIC NEHY BOT connected to WhatsApp!");
+
+      // Send a message to your own WhatsApp number confirming the bot is active
+      if (!welcomeSent && sock.user?.id) {
+        welcomeSent = true;
+        const ownerJid = sock.user.id.split(":")[0] + "@s.whatsapp.net";
+        const mode = await getBotMode();
+        await sendBotMessage(ownerJid, {
+          text:
+            `✅ *CLASSIC NEHY BOT IS ACTIVE!*\n\n` +
+            `• *Owner:* Classic Nehy\n` +
+            `• *Prefix:* .\n` +
+            `• *Mode:* ${mode.toUpperCase()}\n\n` +
+            `Send *.menu* here anytime to view commands and control your bot directly from WhatsApp.`
+        });
+      }
     } else if (connection === "close") {
       botStatus = "Not connected";
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       console.log("Closed with code:", statusCode);
 
       if (statusCode === DisconnectReason.loggedOut) {
+        welcomeSent = false;
         fs.rmSync("./auth_info", { recursive: true, force: true });
         if (supabase) {
           await supabase.from("whatsapp_sessions").delete().neq("id", "");
@@ -131,16 +193,61 @@ async function startWhatsApp(resetSession = false) {
 
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
     if (type !== "notify") return;
+
     for (const msg of messages) {
-      if (msg.key.fromMe || !msg.message) continue;
-      const text =
+      if (!msg.message) continue;
+      // Ignore messages sent by the bot itself to prevent infinite loops
+      if (botSentIds.has(msg.key.id)) continue;
+
+      const text = (
         msg.message.conversation ||
         msg.message.extendedTextMessage?.text ||
-        "";
+        ""
+      ).trim();
 
-      if (text.trim().toLowerCase() === ".ping") {
-        await sock.sendMessage(msg.key.remoteJid, {
-          text: "Pong! CLASSIC NEHY BOT is online."
+      if (!text.startsWith(".")) continue;
+
+      const isOwner = Boolean(msg.key.fromMe);
+      const mode = await getBotMode();
+
+      // In Private mode, only respond to the owner (your own number)
+      if (mode === "private" && !isOwner) continue;
+
+      const command = text.slice(1).split(" ")[0].toLowerCase();
+      const chatJid = msg.key.remoteJid;
+
+      if (command === "ping") {
+        await sendBotMessage(chatJid, {
+          text: `🏓 *Pong!* CLASSIC NEHY BOT is online.\nMode: *${mode.toUpperCase()}*`
+        });
+      } else if (command === "menu" || command === "help") {
+        await sendBotMessage(chatJid, {
+          text:
+            `🤖 *CLASSIC NEHY BOT MENU*\n\n` +
+            `• *.ping* — Check bot response\n` +
+            `• *.status* — View current mode & uptime\n` +
+            `• *.public* — Allow everyone to use commands (Owner)\n` +
+            `• *.private* — Restrict commands to owner only (Owner)\n` +
+            `• *.menu* — Show this command list`
+        });
+      } else if (command === "status") {
+        const uptimeSec = Math.floor(process.uptime());
+        await sendBotMessage(chatJid, {
+          text:
+            `📊 *BOT STATUS*\n` +
+            `• *State:* Online ✅\n` +
+            `• *Mode:* ${mode.toUpperCase()}\n` +
+            `• *Uptime:* ${uptimeSec}s`
+        });
+      } else if (command === "public" && isOwner) {
+        await setBotMode("public");
+        await sendBotMessage(chatJid, {
+          text: "🌍 Bot mode switched to *PUBLIC*. Anyone can now use commands."
+        });
+      } else if (command === "private" && isOwner) {
+        await setBotMode("private");
+        await sendBotMessage(chatJid, {
+          text: "🔒 Bot mode switched to *PRIVATE*. Only you can use commands."
         });
       }
     }
@@ -154,6 +261,17 @@ app.get("/health", (req, res) => {
     whatsapp: botStatus,
     supabaseConfigured: Boolean(supabase)
   });
+});
+
+app.get("/qr", async (req, res) => {
+  if (botStatus === "Connected") {
+    return res.json({ status: "Connected" });
+  }
+  if (!sock) {
+    await startWhatsApp(true);
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  res.json({ status: botStatus, qr: latestQrDataUrl });
 });
 
 app.post("/pair", async (req, res) => {
