@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLASSIC NEHY BOT - Account</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#090d18;color:#fff;
+  font-family:Arial,sans-serif;min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px
+}
+.card{
+  width:100%;max-width:420px;background:#111a2b;
+  border:1px solid #263650;border-radius:18px;
+  padding:30px;box-shadow:0 15px 50px #0006
+}
+h1{text-align:center;font-size:25px}
+h1 span{color:#36b8ff}
+.subtitle{text-align:center;color:#aeb9ce;font-size:14px}
+.tabs{display:flex;gap:10px;margin:25px 0}
+.tabs button{
+  flex:1;padding:12px;border:0;border-radius:8px;
+  background:#202c42;color:white;font-weight:bold
+}
+.tabs button.active{background:#168fe0}
+label{display:block;margin:15px 0 7px;font-size:13px}
+input{
+  width:100%;padding:14px;border-radius:8px;
+  border:1px solid #35445e;background:#0b1322;
+  color:white;outline:none
+}
+input:focus{border-color:#36b8ff}
+.submit{
+  width:100%;padding:14px;margin-top:22px;
+  background:#168fe0;color:white;border:0;
+  border-radius:8px;font-weight:bold;font-size:15px
+}
+button{cursor:pointer}
+.message{
+  margin-top:15px;padding:12px;border-radius:8px;
+  background:#202c42;color:#c7d5e9;
+  font-size:13px;line-height:1.5;display:none
+}
+.small{text-align:center;margin-top:18px}
+.small button{
+  background:none;border:0;color:#36b8ff;
+  text-decoration:underline
+}
+.back{display:block;text-align:center;margin-top:22px;
+color:#9eabc1;text-decoration:none;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>CLASSIC <span>NEHY</span> BOT</h1>
+  <p class="subtitle">Your WhatsApp automation platform</p>
+
+  <div class="tabs">
+    <button id="loginTab" class="active" type="button">Login</button>
+    <button id="signupTab" type="button">Create Account</button>
+  </div>
+
+  <form id="authForm">
+    <div id="nameField" style="display:none">
+      <label>Full Name</label>
+      <input id="name" type="text" placeholder="Enter your name">
+    </div>
+
+    <label>Email Address</label>
+    <input id="email" type="email" placeholder="Enter your email" required>
+
+    <label>Password</label>
+    <input id="password" type="password"
+      placeholder="Enter your password" minlength="8" required>
+
+    <button class="submit" id="submitBtn" type="submit">
+      Login
+    </button>
+  </form>
+
+  <div class="small" id="forgotArea">
+    <button id="forgotBtn" type="button">Forgot password?</button>
+  </div>
+
+  <div class="message" id="message" role="status"></div>
+
+  <a class="back" href="index.html">← Back to Home</a>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const client = window.supabase.createClient(
+  window.SUPABASE_URL,
+  window.SUPABASE_ANON_KEY
+);
+
+const form = document.getElementById("authForm");
+const loginTab = document.getElementById("loginTab");
+const signupTab = document.getElementById("signupTab");
+const nameField = document.getElementById("nameField");
+const submitBtn = document.getElementById("submitBtn");
+const message = document.getElementById("message");
+const forgotArea = document.getElementById("forgotArea");
+
+let mode = "login";
+
+function showMessage(text) {
+  message.style.display = "block";
+  message.textContent = text;
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  message.style.display = "none";
+
+  loginTab.classList.toggle("active", mode === "login");
+  signupTab.classList.toggle("active", mode === "signup");
+
+  nameField.style.display =
+    mode === "signup" ? "block" : "none";
+
+  forgotArea.style.display =
+    mode === "login" ? "block" : "none";
+
+  submitBtn.textContent =
+    mode === "login" ? "Login" : "Create Account";
+}
+
+loginTab.addEventListener("click", () => setMode("login"));
+signupTab.addEventListener("click", () => setMode("signup"));
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Please wait...";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const name = document.getElementById("name").value.trim();
+
+  try {
+    if (mode === "signup") {
+      if (!name) throw new Error("Please enter your name.");
+
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showMessage("Account created successfully! You can now continue.");
+      } else {
+        showMessage("Account created! Check your email to confirm your account before logging in.");
+      }
+
+    } else {
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      showMessage("Login successful! Your account is authenticated.");
+    }
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent =
+      mode === "login" ? "Login" : "Create Account";
+  }
+});
+
+document.getElementById("forgotBtn").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+
+  if (!email) {
+    showMessage("Enter your email address first.");
+    return;
+  }
+
+  const { error } = await client.auth.resetPasswordForEmail(email);
+
+  if (error) showMessage(error.message);
+  else showMessage("If an account exists for this email, a password reset link will be sent.");
+});
+</script>
+
+</body>
+</html>
