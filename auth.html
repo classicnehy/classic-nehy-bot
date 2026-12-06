@@ -1,64 +1,181 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CLASSIC NEHY BOT - Account</title>
+<title>CLASSIC NEHY BOT — Account</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;background:#090d18;color:#fff;
-  font-family:Arial,sans-serif;min-height:100vh;
-  display:flex;align-items:center;justify-content:center;
-  padding:20px
-}
-.card{
-  width:100%;max-width:420px;background:#111a2b;
-  border:1px solid #263650;border-radius:18px;
-  padding:30px;box-shadow:0 15px 50px #0006
-}
-h1{text-align:center;font-size:25px}
-h1 span{color:#36b8ff}
-.subtitle{text-align:center;color:#aeb9ce;font-size:14px}
-.tabs{display:flex;gap:10px;margin:25px 0}
-.tabs button{
-  flex:1;padding:12px;border:0;border-radius:8px;
-  background:#202c42;color:white;font-weight:bold
-}
-.tabs button.active{background:#168fe0}
-label{display:block;margin:15px 0 7px;font-size:13px}
-input{
-  width:100%;padding:14px;border-radius:8px;
-  border:1px solid #35445e;background:#0b1322;
-  color:white;outline:none
-}
-input:focus{border-color:#36b8ff}
-.submit{
-  width:100%;padding:14px;margin-top:22px;
-  background:#168fe0;color:white;border:0;
-  border-radius:8px;font-weight:bold;font-size:15px
-}
-button{cursor:pointer}
-.message{
-  margin-top:15px;padding:12px;border-radius:8px;
-  background:#202c42;color:#c7d5e9;
-  font-size:13px;line-height:1.5;display:none
-}
-.small{text-align:center;margin-top:18px}
-.small button{
-  background:none;border:0;color:#36b8ff;
-  text-decoration:underline
-}
-.back{display:block;text-align:center;margin-top:22px;
-color:#9eabc1;text-decoration:none;font-size:13px}
+  :root {
+    --bg-dark: #060913;
+    --bg-card: rgba(17, 25, 44, 0.72);
+    --border: rgba(56, 189, 248, 0.18);
+    --border-hover: rgba(56, 189, 248, 0.45);
+    --primary: #38bdf8;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.15), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(129, 140, 248, 0.14), transparent 40%);
+    color: var(--text-main);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 430px;
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 34px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .brand {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  h1 span { color: var(--primary); }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin: 24px 0;
+    background: rgba(6, 9, 19, 0.65);
+    padding: 5px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+  }
+
+  .tabs button {
+    flex: 1;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tabs button.active {
+    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+    color: white;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+  }
+
+  label {
+    display: block;
+    margin: 16px 0 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  input {
+    width: 100%;
+    padding: 13px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(6, 9, 19, 0.85);
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--primary); }
+
+  .submit {
+    width: 100%;
+    padding: 14px;
+    margin-top: 24px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: white;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.3);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .submit:hover { opacity: 0.94; transform: translateY(-1px); }
+  .submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .message {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid var(--border-hover);
+    color: #e2e8f0;
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+
+  .small {
+    text-align: center;
+    margin-top: 18px;
+  }
+  .small button {
+    background: none;
+    border: 0;
+    color: var(--primary);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .small button:hover { text-decoration: underline; }
+
+  .back {
+    display: block;
+    text-align: center;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.2s;
+  }
+  .back:hover { color: var(--text-main); }
 </style>
 </head>
 <body>
 
 <div class="card">
-  <h1>CLASSIC <span>NEHY</span> BOT</h1>
-  <p class="subtitle">Your WhatsApp automation platform</p>
+  <div class="brand">
+    <h1>CLASSIC <span>NEHY</span> BOT</h1>
+    <p class="subtitle">Access your WhatsApp automation dashboard</p>
+  </div>
 
   <div class="tabs">
     <button id="loginTab" class="active" type="button">Login</button>
@@ -68,19 +185,16 @@ color:#9eabc1;text-decoration:none;font-size:13px}
   <form id="authForm">
     <div id="nameField" style="display:none">
       <label>Full Name</label>
-      <input id="name" type="text" placeholder="Enter your name">
+      <input id="name" type="text" placeholder="Enter your full name">
     </div>
 
     <label>Email Address</label>
-    <input id="email" type="email" placeholder="Enter your email" required>
+    <input id="email" type="email" placeholder="you@example.com" required>
 
     <label>Password</label>
-    <input id="password" type="password"
-      placeholder="Enter your password" minlength="8" required>
+    <input id="password" type="password" placeholder="Min. 8 characters" minlength="8" required>
 
-    <button class="submit" id="submitBtn" type="submit">
-      Login
-    </button>
+    <button class="submit" id="submitBtn" type="submit">Login</button>
   </form>
 
   <div class="small" id="forgotArea">
@@ -123,14 +237,9 @@ function setMode(nextMode) {
   loginTab.classList.toggle("active", mode === "login");
   signupTab.classList.toggle("active", mode === "signup");
 
-  nameField.style.display =
-    mode === "signup" ? "block" : "none";
-
-  forgotArea.style.display =
-    mode === "login" ? "block" : "none";
-
-  submitBtn.textContent =
-    mode === "login" ? "Login" : "Create Account";
+  nameField.style.display = mode === "signup" ? "block" : "none";
+  forgotArea.style.display = mode === "login" ? "block" : "none";
+  submitBtn.textContent = mode === "login" ? "Login" : "Create Account";
 }
 
 loginTab.addEventListener("click", () => setMode("login"));
@@ -153,36 +262,27 @@ form.addEventListener("submit", async (event) => {
       const { data, error } = await client.auth.signUp({
         email,
         password,
-        options: {
-          data: { full_name: name }
-        }
+        options: { data: { full_name: name } }
       });
 
       if (error) throw error;
 
       if (data.session) {
-        showMessage("Account created successfully! You can now continue.");
+        showMessage("Account created successfully! Redirecting...");
+        setTimeout(() => (window.location.href = "dashboard.html"), 1200);
       } else {
         showMessage("Account created! Check your email to confirm your account before logging in.");
       }
-
     } else {
-      const { data, error } = await client.auth.signInWithPassword({
-        email,
-        password
-      });
-
+      const { error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
-
       window.location.href = "dashboard.html";
     }
-
   } catch (error) {
     showMessage(error.message);
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent =
-      mode === "login" ? "Login" : "Create Account";
+    submitBtn.textContent = mode === "login" ? "Login" : "Create Account";
   }
 });
 
@@ -190,8 +290,8 @@ document.getElementById("forgotBtn").addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
 
   if (!email) {
-  showMessage("Enter your email address first.");
-  return;
+    showMessage("Enter your email address first.");
+    return;
   }
 
   const { error } = await client.auth.resetPasswordForEmail(email);
