@@ -251,5 +251,31 @@ document.getElementById("logout").addEventListener("click",async()=>{
 start();
 </script>
 
+<script src="config.js"></script>
+<script>
+async function checkBackend() {
+  const status = document.getElementById("backendStatus");
+
+  try {
+    status.textContent = "Checking...";
+
+    const response = await fetch(
+      window.BACKEND_URL + "/health"
+    );
+
+    const data = await response.json();
+
+    status.textContent =
+      response.ok && data.status === "online"
+        ? "Online"
+        : "Unavailable";
+  } catch (error) {
+    status.textContent = "Offline or starting";
+  }
+}
+
+checkBackend();
+</script>
+
 </body>
 </html>
