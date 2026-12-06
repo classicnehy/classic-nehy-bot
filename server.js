@@ -10,7 +10,9 @@ const {
   initAuthCreds,
   BufferJSON,
   proto,
-  fetchLatestBaileysVersion
+  fetchLatestBaileysVersion,
+  Browsers,
+  makeCacheableSignalKeyStore
 } = baileys;
 
 const app = express();
@@ -26,6 +28,7 @@ const supabase =
     ? createClient(SUPABASE_URL, SUPABASE_KEY)
     : null;
 
+const logger = pino({ level: "silent" });
 let sock = null;
 let botStatus = "Not connected";
 
@@ -44,7 +47,7 @@ async function useSupabaseAuthState() {
       .from("whatsapp_sessions")
       .select("data")
       .eq("id", id)
-      .single();
+      .maybeSingle();
     if (!data) return null;
     return JSON.parse(JSON.stringify(data.data), BufferJSON.reviver);
   };
@@ -59,46 +62,66 @@ async function useSupabaseAuthState() {
   return {
     state: {
       creds,
-      keys: {
-        get: async (type, ids) => {
-          const result = {};
-          await Promise.all(
-            ids.map(async (id) => {
-              let value = await readData(`${type}-${id}`);
-              if (type === "app-state-sync-key" && value) {
-                value = proto.Message.AppStateSyncKeyData.fromObject(value);
+      keys: makeCacheableSignalKeyStore(
+        {
+          get: async (type, ids) => {
+            const result = {};
+            await Promise.all(
+              ids.map(async (id) => {
+                let value = await readData(`${type}-${id}`);
+                if (type === "app-state-sync-key" && value) {
+                  value = proto.Message.AppStateSyncKeyData.fromObject(value);
+                }
+                result[id] = value;
+              })
+            );
+            return result;
+          },
+          set: async (data) => {
+            const tasks = [];
+            for (const category in data) {
+              for (const id in data[category]) {
+                const value = data[category][id];
+                const key = `${category}-${id}`;
+                tasks.push(value ? writeData(value, key) : removeData(key));
               }
-              result[id] = value;
-            })
-          );
-          return result;
-        },
-        set: async (data) => {
-          const tasks = [];
-          for (const category in data) {
-            for (const id in data[category]) {
-              const value = data[category][id];
-              const key = `${category}-${id}`;
-              tasks.push(value ? writeData(value, key) : removeData(key));
             }
+            await Promise.all(tasks);
           }
-          await Promise.all(tasks);
-        }
-      }
+        },
+        logger
+      )
     },
     saveCreds: () => writeData(creds, "creds")
   };
 }
 
-async function startWhatsApp() {
+async function startWhatsApp(resetSession = false) {
+  if (sock) {
+    try {
+      sock.ev.removeAllListeners();
+      sock.end(undefined);
+    } catch {}
+    sock = null;
+  }
+
+  if (resetSession && supabase) {
+    await supabase.from("whatsapp_sessions").delete().neq("id", "");
+  }
+
   const { state, saveCreds } = await useSupabaseAuthState();
   const { version } = await fetchLatestBaileysVersion();
 
   sock = makeWASocket({
     version,
     auth: state,
-    logger: pino({ level: "silent" }),
-    printQRInTerminal: false
+    logger,
+    browser: Browsers.ubuntu("Chrome"),
+    printQRInTerminal: false,
+    connectTimeoutMs: 60000,
+    defaultQueryTimeoutMs: 60000,
+    keepAliveIntervalMs: 25000,
+    syncFullHistory: false
   });
 
   sock.ev.on("creds.update", saveCreds);
@@ -110,12 +133,19 @@ async function startWhatsApp() {
     } else if (connection === "close") {
       botStatus = "Not connected";
       const statusCode = lastDisconnect?.error?.output?.statusCode;
+      console.log("Connection closed, code:", statusCode);
+
       if (statusCode === DisconnectReason.loggedOut) {
         if (supabase) {
           await supabase.from("whatsapp_sessions").delete().neq("id", "");
         }
+        sock = null;
+      } else if (statusCode === DisconnectReason.restartRequired) {
+        // WhatsApp always triggers a 515 restart right after pairing!
+        console.log("Restart required after pairing — reconnecting...");
+        startWhatsApp(false);
       } else {
-        startWhatsApp();
+        setTimeout(() => startWhatsApp(false), 3000);
       }
     }
   });
@@ -154,9 +184,10 @@ app.post("/pair", async (req, res) => {
   }
 
   try {
-    if (!sock) await startWhatsApp();
+    botStatus = "Pairing...";
+    await startWhatsApp(true);
     const cleanNumber = phoneNumber.replace(/[^0-9]/g, "");
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await new Promise((resolve) => setTimeout(resolve, 3000));
     const code = await sock.requestPairingCode(cleanNumber);
     res.status(200).json({ pairingCode: code });
   } catch (err) {
@@ -166,17 +197,14 @@ app.post("/pair", async (req, res) => {
 
 app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Backend running on port ${PORT}`);
-  if (!supabase) {
-    console.warn("WARNING: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing in Render Environment!");
-    return;
-  }
+  if (!supabase) return;
   try {
     const { data } = await supabase
       .from("whatsapp_sessions")
       .select("id")
       .eq("id", "creds")
-      .single();
-    if (data) startWhatsApp();
+      .maybeSingle();
+    if (data) startWhatsApp(false);
   } catch (e) {
     console.error("Session check skipped:", e.message);
   }
