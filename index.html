@@ -37,7 +37,6 @@
       overflow-x: hidden;
     }
 
-    /* Glass Navbar */
     header {
       position: sticky;
       top: 0;
@@ -46,7 +45,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 18px 7%;
-      background: rgba(6, 9, 19, 0.75);
+      background: rgba(6, 9, 19, 0.78);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
@@ -93,10 +92,9 @@
       box-shadow: 0 0 20px var(--primary-glow);
     }
 
-    /* Hero Section */
     .hero {
       text-align: center;
-      padding: 95px 20px 70px;
+      padding: 90px 20px 65px;
       max-width: 900px;
       margin: auto;
     }
@@ -117,7 +115,7 @@
     }
 
     h1 {
-      font-size: clamp(38px, 7vw, 66px);
+      font-size: clamp(36px, 7vw, 64px);
       font-weight: 800;
       line-height: 1.08;
       letter-spacing: -1.5px;
@@ -176,7 +174,6 @@
       background: rgba(30, 41, 59, 0.8);
     }
 
-    /* Stats Strip */
     .stats-bar {
       max-width: 900px;
       margin: 10px auto 40px;
@@ -206,7 +203,6 @@
     .section-title h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
     .section-title p { color: var(--text-muted); margin-top: 8px; font-size: 15px; }
 
-    /* Dashboard & Pairing Split Grid */
     .dashboard-grid {
       max-width: 1050px;
       margin: auto;
@@ -247,6 +243,11 @@
       color: var(--warning);
       border: 1px solid rgba(245, 158, 11, 0.3);
     }
+    .badge-status.connected {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
     .pulse {
       width: 7px;
       height: 7px;
@@ -271,7 +272,6 @@
     .status-row span { color: var(--text-muted); }
     .mono { font-family: 'JetBrains Mono', monospace; color: var(--primary); }
 
-    /* Quick Pair Form */
     .input-group { margin-bottom: 16px; }
     .input-group label {
       display: block;
@@ -306,6 +306,7 @@
       transition: opacity 0.2s;
     }
     .pair-btn:hover { opacity: 0.92; }
+    .pair-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .code-display {
       margin-top: 18px;
@@ -318,9 +319,9 @@
       font-size: 18px;
       letter-spacing: 3px;
       color: var(--primary);
+      cursor: pointer;
     }
 
-    /* Features Grid */
     .features-grid {
       max-width: 1050px;
       margin: auto;
@@ -427,7 +428,7 @@
         <div class="card-header">
           <h3>Bot Overview</h3>
           <span class="badge-status" id="connectionBadge">
-            <span class="pulse"></span> Not Connected
+            <span class="pulse"></span> <span id="connectionText">Checking...</span>
           </span>
         </div>
         <div class="status-row">
@@ -453,17 +454,17 @@
       </div>
 
       <!-- Pairing Card -->
-      <div class="card">
+      <div class="card" id="pairingCard">
         <div class="card-header">
           <h3>Quick Pair Device</h3>
           <span style="font-size: 12px; color: var(--text-muted);">No QR Needed</span>
         </div>
         <div class="input-group">
-          <label for="phoneInput">WhatsApp Number (with country code)</label>
-          <input type="tel" id="phoneInput" placeholder="e.g. 255712345678">
+          <label for="wa-phone">WhatsApp Number (with country code)</label>
+          <input type="tel" id="wa-phone" placeholder="e.g. 255712345678">
         </div>
-        <button class="pair-btn" id="getPairCodeBtn">Generate Pairing Code</button>
-        <div class="code-display" id="pairCodeBox">XXXX-XXXX</div>
+        <button class="pair-btn" id="wa-pair-btn">Generate Pairing Code</button>
+        <div class="code-display" id="wa-code-display" title="Click to copy">XXXX-XXXX</div>
       </div>
     </div>
   </section>
@@ -509,10 +510,10 @@
 </main>
 
 <footer>
-  © 2026 CLASSIC NEHY BOT. Designed & built by Classic Nehy.
+  © 2026 CLASSIC NEHY BOT. Created by Classic Nehy.
 </footer>
 
-<script src="https://jsdelivr.net"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
