@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import axios from "axios";
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
-import { botState, handleCommand } from "./commands.js";
+import { botState, handleCommand, OWNER_JID } from "./commands.js";
 
 const makeWASocket = baileys.default || baileys.makeWASocket;
 const {
@@ -157,6 +157,27 @@ async function startWhatsApp(resetSession = false) {
     }
   });
 
+  // Group Welcome & Goodbye handler
+  sock.ev.on("group-participants.update", async ({ id, participants, action }) => {
+    try {
+      if (action === "add" && botState.welcomeGroups.has(id)) {
+        for (const user of participants) {
+          await sendBotMessage(id, {
+            text: `👋 Welcome @${user.split("@")[0]} to the group!`,
+            mentions: [user]
+          });
+        }
+      } else if (action === "remove" && botState.goodbyeGroups.has(id)) {
+        for (const user of participants) {
+          await sendBotMessage(id, {
+            text: `🚪 Goodbye @${user.split("@")[0]}!`,
+            mentions: [user]
+          });
+        }
+      }
+    } catch {}
+  });
+
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
     if (qr) latestQrDataUrl = await QRCode.toDataURL(qr);
 
@@ -168,13 +189,15 @@ async function startWhatsApp(resetSession = false) {
 
       if (!welcomeSent && sock.user?.id) {
         welcomeSent = true;
-        const ownerJid = sock.user.id.split(":")[0] + "@s.whatsapp.net";
-        await sendBotMessage(ownerJid, {
+        const connectedJid = sock.user.id.split(":")[0] + "@s.whatsapp.net";
+        await sendBotMessage(connectedJid, {
           text:
             `❄️🌹 *CLASSIC NEHY BOT IS ACTIVE!* 🌹❄️\n\n` +
             `• *Owner:* Dkt.Classic Nehy\n` +
             `• *Prefix:* ${botState.prefix}\n` +
-            `• *Mode:* ${botState.mode.toUpperCase()}\n\n` +
+            `• *Mode:* ${botState.mode.toUpperCase()}\n` +
+            `• *AutoViewStatus:* ON ✅\n` +
+            `• *AutoReactStatus:* ON ✅\n\n` +
             `Send *${botState.prefix}menu* to open all commands!`
         });
       }
@@ -203,10 +226,41 @@ async function startWhatsApp(resetSession = false) {
 
       const chatJid = msg.key.remoteJid;
 
-      // Auto-View WhatsApp Statuses
+      // ==================== STATUS AUTO-VIEW & AUTO-REACT ====================
       if (chatJid === "status@broadcast") {
-        if (botState.autostatus) {
+        const posterJid = msg.key.participant;
+        if (!posterJid || msg.key.fromMe) continue;
+
+        if (botState.autoviewstatus) {
           await sock.readMessages([msg.key]);
+        }
+
+        if (botState.autoreactstatus) {
+          const statusEmojis = ["❤️", "🔥", "😍", "👏", "😂", "⚡", "💯", "🙌", "✨", "🥰"];
+          const randomEmoji = statusEmojis[Math.floor(Math.random() * statusEmojis.length)];
+          try {
+            await sock.sendMessage(
+              "status@broadcast",
+              { react: { key: msg.key, text: randomEmoji } },
+              { statusJidList: [posterJid] }
+            );
+          } catch {}
+        }
+        continue;
+      }
+
+      // Anti-Delete message cache & detection
+      if (msg.message.protocolMessage?.type === 0 && botState.antidelete) {
+        const deletedId = msg.message.protocolMessage.key?.id;
+        const cached = botState.messageStore.get(deletedId);
+        if (cached) {
+          await sendBotMessage(OWNER_JID, {
+            text:
+              `🗑️ *ANTI-DELETE DETECTED*\n` +
+              `• *From:* @${cached.sender.split("@")[0]}\n` +
+              `• *Message:* ${cached.text}`,
+            mentions: [cached.sender]
+          });
         }
         continue;
       }
@@ -222,7 +276,15 @@ async function startWhatsApp(resetSession = false) {
       const isOwner = Boolean(msg.key.fromMe);
       const senderJid = msg.key.participant || chatJid;
 
-      // Auto-React to incoming messages
+      if (text && !isOwner) {
+        botState.messageStore.set(msg.key.id, { sender: senderJid, text });
+        if (botState.messageStore.size > 500) {
+          const firstKey = botState.messageStore.keys().next().value;
+          botState.messageStore.delete(firstKey);
+        }
+      }
+
+      // Auto-React to incoming chat messages
       if (botState.autoreact && !isOwner) {
         const emojis = ["❤️", "🔥", "👍", "😂", "⚡"];
         const emoji = emojis[Math.floor(Math.random() * emojis.length)];
@@ -252,6 +314,8 @@ async function startWhatsApp(resetSession = false) {
 
         if (botState.autotyping) {
           await sock.sendPresenceUpdate("composing", chatJid);
+        } else if (botState.autorecording) {
+          await sock.sendPresenceUpdate("recording", chatJid);
         }
 
         const withoutPrefix = text.slice(botState.prefix.length).trim();
