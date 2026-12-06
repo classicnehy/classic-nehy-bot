@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import pino from "pino";
+import QRCode from "qrcode";
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
 
@@ -10,7 +11,6 @@ const {
   initAuthCreds,
   BufferJSON,
   proto,
-  fetchLatestBaileysVersion,
   Browsers,
   makeCacheableSignalKeyStore
 } = baileys;
@@ -31,6 +31,7 @@ const supabase =
 const logger = pino({ level: "silent" });
 let sock = null;
 let botStatus = "Not connected";
+let latestQrDataUrl = null;
 
 async function useSupabaseAuthState() {
   const writeData = async (data, id) => {
@@ -105,35 +106,41 @@ async function startWhatsApp(resetSession = false) {
     sock = null;
   }
 
+  latestQrDataUrl = null;
+
   if (resetSession && supabase) {
     await supabase.from("whatsapp_sessions").delete().neq("id", "");
   }
 
   const { state, saveCreds } = await useSupabaseAuthState();
-  const { version } = await fetchLatestBaileysVersion();
 
   sock = makeWASocket({
-    version,
     auth: state,
     logger,
-    browser: Browsers.ubuntu("Chrome"),
+    browser: Browsers.macOS("Desktop"),
     printQRInTerminal: false,
+    markOnlineOnConnect: false,
+    syncFullHistory: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
-    keepAliveIntervalMs: 25000,
-    syncFullHistory: false
+    keepAliveIntervalMs: 25000
   });
 
   sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
+  sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
+    if (qr) {
+      latestQrDataUrl = await QRCode.toDataURL(qr);
+    }
+
     if (connection === "open") {
       botStatus = "Connected";
+      latestQrDataUrl = null;
       console.log("CLASSIC NEHY BOT connected to WhatsApp!");
     } else if (connection === "close") {
       botStatus = "Not connected";
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      console.log("Connection closed, code:", statusCode);
+      console.log("Connection closed, status code:", statusCode);
 
       if (statusCode === DisconnectReason.loggedOut) {
         if (supabase) {
@@ -141,8 +148,7 @@ async function startWhatsApp(resetSession = false) {
         }
         sock = null;
       } else if (statusCode === DisconnectReason.restartRequired) {
-        // WhatsApp always triggers a 515 restart right after pairing!
-        console.log("Restart required after pairing — reconnecting...");
+        console.log("Restarting socket after pairing...");
         startWhatsApp(false);
       } else {
         setTimeout(() => startWhatsApp(false), 3000);
@@ -177,6 +183,19 @@ app.get("/health", (req, res) => {
   });
 });
 
+// Get QR code image for instant scanning
+app.get("/qr", async (req, res) => {
+  if (botStatus === "Connected") {
+    return res.json({ status: "Connected" });
+  }
+  if (!sock) {
+    await startWhatsApp(true);
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  res.json({ status: botStatus, qr: latestQrDataUrl });
+});
+
+// Request 8-digit pairing code
 app.post("/pair", async (req, res) => {
   const { phoneNumber } = req.body;
   if (!phoneNumber) {
@@ -187,9 +206,9 @@ app.post("/pair", async (req, res) => {
     botStatus = "Pairing...";
     await startWhatsApp(true);
     const cleanNumber = phoneNumber.replace(/[^0-9]/g, "");
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await new Promise((resolve) => setTimeout(resolve, 3500));
     const code = await sock.requestPairingCode(cleanNumber);
-    res.status(200).json({ pairingCode: code });
+    res.status(200).json({ pairingCode: code, qr: latestQrDataUrl });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
