@@ -2,6 +2,7 @@
   "name": "classic-nehy-bot",
   "version": "1.0.0",
   "description": "CLASSIC NEHY BOT backend",
+  "license": "MIT",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -13,6 +14,7 @@
     "@whiskeysockets/baileys": "latest",
     "cors": "^2.8.5",
     "express": "^4.21.2",
-    "pino": "^9.6.0"
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
   }
 }
