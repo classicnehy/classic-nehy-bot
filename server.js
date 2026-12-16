@@ -374,6 +374,11 @@ app.get("/", (req, res) => {
     root: process.cwd()
   });
 });
+app.get("/auth.html", (req, res) => {
+  res.sendFile("auth.html", {
+    root: process.cwd()
+  });
+});
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "online",
