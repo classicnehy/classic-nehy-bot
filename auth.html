@@ -1,180 +1,365 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CLASSIC NEHY BOT — Account</title>
-<link rel="preconnect" href="https://googleapis.com">
-<link rel="preconnect" href="https://gstatic.com" crossorigin>
-<link href="https://googleapis.com" rel="stylesheet">
+<meta name="theme-color" content="#080b09">
+<title>CLASSIC NEHY BOT — Christmas Account</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
 <style>
-  :root {
-    --bg-dark: #060913;
-    --bg-card: rgba(17, 25, 44, 0.72);
-    --border: rgba(56, 189, 248, 0.18);
-    --border-hover: rgba(56, 189, 248, 0.45);
-    --primary: #38bdf8;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-  }
+:root {
+  --gold: #f4c45e;
+  --gold-light: #ffe6a0;
+  --red: #bd2638;
+  --text: #fff9ec;
+  --muted: #c5c1b4;
+  --border: rgba(244,196,94,.3);
+}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-  body {
-    background-color: var(--bg-dark);
-    background-image:
-      radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.15), transparent 40%),
-      radial-gradient(circle at 80% 80%, rgba(129, 140, 248, 0.14), transparent 40%);
-    color: var(--text-main);
-    font-family: 'Inter', sans-serif;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 15% 15%,rgba(120,20,28,.25),transparent 42%),
+    radial-gradient(ellipse at 85% 85%,rgba(16,75,45,.35),transparent 45%),
+    #080b09;
+  color: var(--text);
+  font-family: 'Inter',sans-serif;
+}
 
-  .card {
-    width: 100%;
-    max-width: 430px;
-    background: var(--bg-card);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 34px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-  }
+/* Animated Christmas background */
 
-  .brand {
-    text-align: center;
-    margin-bottom: 24px;
-  }
+#christmas-effects {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
 
-  h1 {
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    margin-bottom: 6px;
-  }
-  h1 span { color: var(--primary); }
+.snowflake,
+.flower,
+.sparkle {
+  position: absolute;
+  top: -35px;
+  animation: fall linear infinite;
+}
 
-  .subtitle {
-    color: var(--text-muted);
-    font-size: 14px;
-  }
+.snowflake {
+  color: white;
+  opacity: .7;
+}
 
-  .tabs {
-    display: flex;
-    gap: 8px;
-    margin: 24px 0;
-    background: rgba(6, 9, 19, 0.65);
-    padding: 5px;
-    border-radius: 11px;
-    border: 1px solid var(--border);
-  }
+.flower {
+  color: #dc3043;
+  text-shadow: 0 0 12px rgba(255,50,70,.5);
+  animation-name: flowerFall;
+}
 
-  .tabs button {
-    flex: 1;
-    padding: 10px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-muted);
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
+.flower.white {
+  color: #fff0d8;
+}
 
-  .tabs button.active {
-    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-    color: white;
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
-  }
+.sparkle {
+  color: var(--gold-light);
+  animation-name: fall;
+}
 
-  label {
-    display: block;
-    margin: 16px 0 7px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
+@keyframes fall {
+  to {
+    transform: translate3d(35px,110vh,0) rotate(360deg);
+    opacity: .1;
   }
+}
 
-  input {
-    width: 100%;
-    padding: 13px 15px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: rgba(6, 9, 19, 0.85);
-    color: white;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s;
+@keyframes flowerFall {
+  50% {
+    transform: translate3d(40px,50vh,0) rotate(180deg);
   }
-  input:focus { border-color: var(--primary); }
+  100% {
+    transform: translate3d(-25px,110vh,0) rotate(360deg);
+  }
+}
 
-  .submit {
-    width: 100%;
-    padding: 14px;
-    margin-top: 24px;
-    background: linear-gradient(135deg, #0ea5e9, #6366f1);
-    color: white;
-    border: 0;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 15px;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.3);
-    transition: opacity 0.2s, transform 0.2s;
-  }
-  .submit:hover { opacity: 0.94; transform: translateY(-1px); }
-  .submit:disabled { opacity: 0.6; cursor: not-allowed; }
+@keyframes shimmer {
+  to { background-position: 250% center; }
+}
 
-  .message {
-    margin-top: 16px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: rgba(56, 189, 248, 0.1);
-    border: 1px solid var(--border-hover);
-    color: #e2e8f0;
-    font-size: 13px;
-    line-height: 1.5;
-    display: none;
-  }
+@keyframes glow {
+  from { box-shadow: 0 0 5px var(--gold); }
+  to { box-shadow: 0 0 18px var(--gold); }
+}
 
-  .small {
-    text-align: center;
-    margin-top: 18px;
+@keyframes cardAppear {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(.97);
   }
-  .small button {
-    background: none;
-    border: 0;
-    color: var(--primary);
-    font-size: 13px;
-    cursor: pointer;
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
-  .small button:hover { text-decoration: underline; }
+}
 
-  .back {
-    display: block;
-    text-align: center;
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    color: var(--text-muted);
-    text-decoration: none;
-    font-size: 13px;
-    transition: color 0.2s;
+/* Account card */
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  padding: 38px;
+  border-radius: 23px;
+  background: linear-gradient(145deg,rgba(23,37,27,.97),rgba(9,15,11,.97));
+  border: 1px solid var(--border);
+  box-shadow:
+    0 25px 80px rgba(0,0,0,.65),
+    0 0 35px rgba(218,170,67,.08);
+  backdrop-filter: blur(18px);
+  animation: cardAppear .8s ease-out;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 23px;
+  padding: 1px;
+  background: linear-gradient(135deg,rgba(255,225,145,.6),transparent 40%,rgba(189,38,56,.4));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.brand-icon {
+  font-size: 42px;
+  margin-bottom: 12px;
+  display: block;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  50% { transform: translateY(-8px); }
+}
+
+h1 {
+  font-family: 'Playfair Display',serif;
+  font-size: 26px;
+  font-weight: 800;
+  margin-bottom: 9px;
+}
+
+h1 span {
+  background: linear-gradient(120deg,#fff1b8,#e5a832,#fff0b0);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.season {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-top: 13px;
+}
+
+/* Tabs */
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 25px 0;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(0,0,0,.35);
+  border: 1px solid var(--border);
+}
+
+.tabs button {
+  flex: 1;
+  padding: 12px 8px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .3s;
+}
+
+.tabs button.active {
+  background: linear-gradient(135deg,#f4d27d,#b77a25);
+  color: #160e05;
+  box-shadow: 0 4px 15px rgba(218,170,67,.2);
+}
+
+/* Form */
+
+label {
+  display: block;
+  margin: 17px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(4,9,6,.8);
+  color: white;
+  font-size: 14px;
+  outline: none;
+  transition: .3s;
+}
+
+input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 15px rgba(244,196,94,.13);
+}
+
+input::placeholder {
+  color: #777b72;
+}
+
+.submit {
+  width: 100%;
+  padding: 15px;
+  margin-top: 25px;
+  border: 1px solid var(--gold-light);
+  border-radius: 11px;
+  background: linear-gradient(135deg,#f4ce72,#bd8127,#8d5719);
+  color: #160e05;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 25px rgba(218,163,55,.22);
+  transition: .3s;
+}
+
+.submit:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px rgba(244,196,94,.35);
+}
+
+.submit:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.small {
+  text-align: center;
+  margin-top: 19px;
+}
+
+.small button {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.small button:hover {
+  text-decoration: underline;
+}
+
+.message {
+  margin-top: 16px;
+  padding: 13px;
+  border-radius: 10px;
+  background: rgba(244,196,94,.09);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+  display: none;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  display: block;
+  text-align: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  transition: .3s;
+}
+
+.back:hover {
+  color: var(--gold);
+}
+
+.footer-note {
+  text-align: center;
+  color: #99998c;
+  font-size: 10px;
+  margin-top: 20px;
+  letter-spacing: 1px;
+}
+
+@media(max-width:480px) {
+  body { padding: 15px; }
+  .card { padding: 27px 21px; }
+  h1 { font-size: 23px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
-  .back:hover { color: var(--text-main); }
+}
 </style>
 </head>
+
 <body>
 
+<div id="christmas-effects" aria-hidden="true"></div>
+
 <div class="card">
+
   <div class="brand">
-    <h1>CLASSIC <span>NEHY</span> BOT</h1>
+    <span class="brand-icon">🎄</span>
+    <h1>CLASSIC <span>NEHY BOT</span></h1>
     <p class="subtitle">Access your WhatsApp automation dashboard</p>
+    <p class="season">✦ CHRISTMAS SPECIAL EDITION ✦</p>
   </div>
 
   <div class="tabs">
@@ -183,6 +368,7 @@
   </div>
 
   <form id="authForm">
+
     <div id="nameField" style="display:none">
       <label>Full Name</label>
       <input id="name" type="text" placeholder="Enter your full name">
@@ -195,6 +381,7 @@
     <input id="password" type="password" placeholder="Min. 8 characters" minlength="8" required>
 
     <button class="submit" id="submitBtn" type="submit">Login</button>
+
   </form>
 
   <div class="small" id="forgotArea">
@@ -204,7 +391,57 @@
   <div class="message" id="message" role="status"></div>
 
   <a class="back" href="index.html">← Back to Home</a>
+
+  <div class="footer-note">
+    © 2026 CLASSIC NEHY BOT · CREATED BY CLASSIC NEHY
+  </div>
+
 </div>
+
+<script>
+(function () {
+  const effects = document.getElementById("christmas-effects");
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const flowerSymbols = ["✿","❀","✾"];
+  const flowers = window.innerWidth < 600 ? 7 : 13;
+  const snowflakes = window.innerWidth < 600 ? 18 : 35;
+
+  for (let i = 0; i < flowers; i++) {
+    const el = document.createElement("span");
+    el.className = "flower" + (i % 3 === 0 ? " white" : "");
+    el.textContent = flowerSymbols[i % flowerSymbols.length];
+    el.style.left = Math.random() * 100 + "%";
+    el.style.fontSize = (17 + Math.random() * 17) + "px";
+    el.style.animationDuration = (13 + Math.random() * 14) + "s";
+    el.style.animationDelay = (-Math.random() * 25) + "s";
+    effects.appendChild(el);
+  }
+
+  for (let i = 0; i < snowflakes; i++) {
+    const el = document.createElement("span");
+    el.className = "snowflake";
+    el.textContent = "❄";
+    el.style.left = Math.random() * 100 + "%";
+    el.style.fontSize = (7 + Math.random() * 12) + "px";
+    el.style.animationDuration = (9 + Math.random() * 15) + "s";
+    el.style.animationDelay = (-Math.random() * 25) + "s";
+    effects.appendChild(el);
+  }
+
+  for (let i = 0; i < 10; i++) {
+    const el = document.createElement("span");
+    el.className = "sparkle";
+    el.textContent = "✦";
+    el.style.left = Math.random() * 100 + "%";
+    el.style.fontSize = (8 + Math.random() * 10) + "px";
+    el.style.animationDuration = (10 + Math.random() * 15) + "s";
+    el.style.animationDelay = (-Math.random() * 20) + "s";
+    effects.appendChild(el);
+  }
+})();
+</script>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -266,6 +503,11 @@ signupTab.addEventListener("click", () => setMode("signup"));
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  if (!client) {
+    showMessage("Supabase is not configured. Please refresh the page.");
+    return;
+  }
+
   submitBtn.disabled = true;
   submitBtn.textContent = "Please wait...";
 
@@ -309,6 +551,11 @@ document.getElementById("forgotBtn").addEventListener("click", async () => {
 
   if (!email) {
     showMessage("Enter your email address first.");
+    return;
+  }
+
+  if (!client) {
+    showMessage("Supabase is not configured. Please refresh the page.");
     return;
   }
 
