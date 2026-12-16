@@ -1,384 +1,679 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#060913">
-  <title>CLASSIC NEHY BOT — WhatsApp Automation Platform</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <style>
-    :root {
-      --bg-dark: #060913;
-      --bg-card: rgba(17, 25, 44, 0.65);
-      --border: rgba(56, 189, 248, 0.16);
-      --border-hover: rgba(56, 189, 248, 0.45);
-      --primary: #38bdf8;
-      --primary-glow: rgba(56, 189, 248, 0.35);
-      --accent: #818cf8;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b09">
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+<title>CLASSIC NEHY BOT — Christmas Edition</title>
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-dark);
-      background-image: 
-        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 35%),
-        radial-gradient(circle at 85% 30%, rgba(129, 140, 248, 0.12), transparent 40%);
-      color: var(--text-main);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 7%;
-      background: rgba(6, 9, 19, 0.78);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-    }
+<style>
+:root {
+  --bg-dark: #080b09;
+  --bg-card: rgba(19, 29, 22, .9);
+  --gold: #f4c45e;
+  --gold-light: #ffe6a0;
+  --red: #bd2638;
+  --green: #174c30;
+  --text: #fff9ec;
+  --muted: #c5c1b4;
+  --border: rgba(244,196,94,.25);
+}
 
-    .logo {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .logo-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 12px var(--primary);
-    }
-    .logo span { color: var(--primary); }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-    nav { display: flex; align-items: center; gap: 24px; }
-    nav a {
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      transition: color 0.2s;
-    }
-    nav a:hover { color: var(--text-main); }
+html {
+  scroll-behavior: smooth;
+}
 
-    .nav-btn {
-      background: rgba(56, 189, 248, 0.12);
-      color: var(--primary) !important;
-      border: 1px solid var(--border-hover);
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-weight: 600 !important;
-      transition: all 0.2s;
-    }
-    .nav-btn:hover {
-      background: var(--primary);
-      color: #060913 !important;
-      box-shadow: 0 0 20px var(--primary-glow);
-    }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg-dark);
+  background-image:
+    radial-gradient(ellipse at 15% 15%, rgba(120,20,28,.22), transparent 40%),
+    radial-gradient(ellipse at 85% 35%, rgba(16,75,45,.35), transparent 45%),
+    radial-gradient(ellipse at 50% 100%, rgba(180,125,35,.12), transparent 45%);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
 
-    .hero {
-      text-align: center;
-      padding: 90px 20px 65px;
-      max-width: 900px;
-      margin: auto;
-    }
+/* Christmas background */
 
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--primary);
-      border: 1px solid var(--border-hover);
-      background: rgba(56, 189, 248, 0.08);
-      padding: 7px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.6px;
-      margin-bottom: 26px;
-    }
+#christmas-effects {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 150;
+}
 
-    h1 {
-      font-size: clamp(36px, 7vw, 64px);
-      font-weight: 800;
-      line-height: 1.08;
-      letter-spacing: -1.5px;
-      margin-bottom: 22px;
-    }
-    h1 span {
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+.snowflake,
+.floating-flower,
+.sparkle {
+  position: absolute;
+  top: -40px;
+  pointer-events: none;
+  will-change: transform;
+}
 
-    .hero p {
-      color: var(--text-muted);
-      font-size: 17px;
-      line-height: 1.7;
-      max-width: 620px;
-      margin: 0 auto 36px;
-    }
+.snowflake {
+  color: white;
+  opacity: .7;
+  animation: snowfall linear infinite;
+}
 
-    .hero-actions {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
+.floating-flower {
+  color: #d92c40;
+  text-shadow: 0 0 12px rgba(255,50,70,.5);
+  animation: flowerfall linear infinite;
+}
 
-    .btn-primary {
-      background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-      color: white;
-      padding: 14px 28px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      box-shadow: 0 8px 25px rgba(14, 165, 233, 0.35);
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 30px rgba(14, 165, 233, 0.5);
-    }
+.floating-flower.white {
+  color: #fff0d8;
+  text-shadow: 0 0 12px rgba(255,230,190,.7);
+}
 
-    .btn-secondary {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      padding: 14px 28px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .btn-secondary:hover {
-      border-color: var(--border-hover);
-      background: rgba(30, 41, 59, 0.8);
-    }
+.sparkle {
+  color: var(--gold-light);
+  animation: sparkleFall linear infinite;
+}
 
-    .stats-bar {
-      max-width: 900px;
-      margin: 10px auto 40px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      padding: 0 20px;
-    }
-    .stat-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      text-align: center;
-      backdrop-filter: blur(10px);
-    }
-    .stat-box h4 {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--primary);
-      margin-bottom: 4px;
-    }
-    .stat-box p { font-size: 13px; color: var(--text-muted); }
+@keyframes snowfall {
+  0% { transform: translate3d(0,-5vh,0) rotate(0deg); }
+  100% { transform: translate3d(50px,110vh,0) rotate(360deg); }
+}
 
-    section { padding: 60px 7%; }
-    .section-title { text-align: center; margin-bottom: 40px; }
-    .section-title h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
-    .section-title p { color: var(--text-muted); margin-top: 8px; font-size: 15px; }
+@keyframes flowerfall {
+  0% { transform: translate3d(0,-5vh,0) rotate(0deg); }
+  50% { transform: translate3d(45px,50vh,0) rotate(180deg); }
+  100% { transform: translate3d(-25px,110vh,0) rotate(360deg); }
+}
 
-    .dashboard-grid {
-      max-width: 1050px;
-      margin: auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 24px;
-    }
+@keyframes sparkleFall {
+  0% { transform: translateY(-5vh); opacity: 0; }
+  20% { opacity: .9; }
+  100% { transform: translateY(110vh); opacity: 0; }
+}
 
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      backdrop-filter: blur(12px);
-      transition: border-color 0.25s;
-    }
-    .card:hover { border-color: var(--border-hover); }
+/* Header */
 
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .card-header h3 { font-size: 18px; font-weight: 700; }
+header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 17px 7%;
+  background: rgba(5,10,7,.91);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 5px 30px rgba(0,0,0,.3);
+}
 
-    .badge-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: rgba(245, 158, 11, 0.15);
-      color: var(--warning);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-    .badge-status.connected {
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--success);
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-    .pulse {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse 1.8s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.3); }
-    }
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  text-decoration: none;
+}
 
-    .status-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      font-size: 14px;
-    }
-    .status-row:last-child { border-bottom: none; }
-    .status-row span { color: var(--text-muted); }
-    .mono { font-family: 'JetBrains Mono', monospace; color: var(--primary); }
+.logo-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 15px var(--gold);
+  animation: glow 2s infinite alternate;
+}
 
-    .input-group { margin-bottom: 16px; }
-    .input-group label {
-      display: block;
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .input-group input {
-      width: 100%;
-      padding: 13px 15px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(6, 9, 19, 0.8);
-      color: var(--text-main);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .input-group input:focus { border-color: var(--primary); }
+.logo span {
+  color: var(--gold);
+}
 
-    .pair-btn {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      color: white;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-    .pair-btn:hover { opacity: 0.92; }
-    .pair-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+nav {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
 
-    .code-display {
-      margin-top: 18px;
-      padding: 14px;
-      border-radius: 10px;
-      background: rgba(6, 9, 19, 0.9);
-      border: 1px dashed var(--border-hover);
-      text-align: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 18px;
-      letter-spacing: 3px;
-      color: var(--primary);
-      cursor: pointer;
-    }
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: .3s;
+}
 
-    .features-grid {
-      max-width: 1050px;
-      margin: auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 20px;
-    }
+nav a:hover {
+  color: var(--gold);
+}
 
-    .feature {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 26px;
-      border-radius: 16px;
-      transition: transform 0.25s, border-color 0.25s;
-    }
-    .feature:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-hover);
-    }
-    .feature-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 11px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      margin-bottom: 16px;
-    }
-    .feature h3 { font-size: 17px; margin-bottom: 8px; }
-    .feature p { color: var(--text-muted); line-height: 1.6; font-size: 14px; }
+.nav-btn {
+  padding: 10px 18px;
+  border-radius: 30px;
+  background: linear-gradient(135deg,#f4d27d,#b77a25);
+  color: #160e05 !important;
+  border: 1px solid var(--gold-light);
+  box-shadow: 0 0 18px rgba(233,184,78,.2);
+}
 
-    footer {
-      text-align: center;
-      border-top: 1px solid var(--border);
-      padding: 30px 20px;
-      color: var(--text-muted);
-      font-size: 13px;
-      margin-top: 40px;
-    }
+/* Hero */
 
-    @media(max-width: 680px) {
-      header { padding: 15px 5%; }
-      nav a:not(.nav-btn) { display: none; }
-      .stats-bar { grid-template-columns: 1fr; }
-    }
-  </style>
+.hero {
+  position: relative;
+  text-align: center;
+  max-width: 1050px;
+  margin: auto;
+  padding: 110px 20px 85px;
+  isolation: isolate;
+}
+
+.hero::before {
+  content: "❄";
+  position: absolute;
+  top: 65px;
+  left: 8%;
+  font-size: 45px;
+  color: white;
+  opacity: .7;
+  animation: twinkle 3s infinite;
+}
+
+.hero::after {
+  content: "🎅";
+  position: absolute;
+  right: 2%;
+  top: 130px;
+  font-size: clamp(65px,12vw,130px);
+  filter: drop-shadow(0 0 25px rgba(244,196,94,.35));
+  animation: santaFloat 4s ease-in-out infinite;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.tag {
+  display: inline-block;
+  padding: 9px 19px;
+  margin-bottom: 28px;
+  border: 1px solid rgba(244,196,94,.5);
+  border-radius: 30px;
+  background: rgba(130,25,35,.2);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(40px,7vw,76px);
+  line-height: 1.12;
+  margin-bottom: 23px;
+  font-weight: 800;
+}
+
+h1 span {
+  display: block;
+  background: linear-gradient(120deg,#fff1b8,#e5a832,#fff0b0,#b87b20);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: goldShimmer 5s linear infinite;
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+  max-width: 650px;
+  margin: 0 auto 35px;
+}
+
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary {
+  display: inline-block;
+  padding: 15px 27px;
+  border-radius: 30px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: .3s;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg,#f4ce72,#bd8127,#8d5719);
+  color: #160e05;
+  border: 1px solid #ffe5a0;
+  box-shadow: 0 8px 28px rgba(218,163,55,.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 30px rgba(244,196,94,.5);
+}
+
+.btn-secondary {
+  background: rgba(20,29,22,.9);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--gold);
+  transform: translateY(-3px);
+}
+
+/* Stats */
+
+.stats-bar {
+  max-width: 950px;
+  margin: 10px auto 50px;
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  padding: 0 20px;
+}
+
+.stat-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  transition: .3s;
+}
+
+.stat-box:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+}
+
+.stat-box h4 {
+  color: var(--gold);
+  font-size: 27px;
+  margin-bottom: 6px;
+}
+
+.stat-box p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Sections */
+
+section {
+  padding: 65px 7%;
+}
+
+.section-title {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.section-title h2 {
+  font-family: 'Playfair Display',serif;
+  font-size: clamp(27px,4vw,38px);
+  color: var(--gold-light);
+}
+
+.section-title p {
+  color: var(--muted);
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.dashboard-grid {
+  max-width: 1050px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(300px,1fr));
+  gap: 24px;
+}
+
+.card,
+.feature {
+  background: linear-gradient(145deg,rgba(23,37,27,.96),rgba(12,18,14,.96));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 27px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 35px rgba(0,0,0,.2);
+  transition: .3s;
+}
+
+.card:hover,
+.feature:hover {
+  border-color: rgba(244,196,94,.65);
+  box-shadow: 0 0 25px rgba(218,170,67,.1);
+  transform: translateY(-3px);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.card-header h3 {
+  font-size: 17px;
+}
+
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 30px;
+  background: rgba(245,158,11,.15);
+  color: #f5c451;
+  border: 1px solid rgba(245,158,11,.3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-status.connected {
+  background: rgba(16,185,129,.15);
+  color: #22c55e;
+  border-color: rgba(16,185,129,.35);
+}
+
+.pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: glow 1.8s infinite alternate;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  font-size: 13px;
+}
+
+.status-row:last-child {
+  border-bottom: none;
+}
+
+.status-row span {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: monospace;
+  color: var(--gold);
+}
+
+.input-group {
+  margin-bottom: 17px;
+}
+
+.input-group label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(5,10,7,.85);
+  color: white;
+  font-family: monospace;
+  font-size: 14px;
+  outline: none;
+}
+
+.input-group input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(244,196,94,.15);
+}
+
+.pair-btn {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(255,205,125,.5);
+  border-radius: 10px;
+  background: linear-gradient(135deg,#bd2638,#7e1425);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .3s;
+}
+
+.pair-btn:hover {
+  box-shadow: 0 0 22px rgba(189,38,56,.4);
+}
+
+.pair-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.code-display {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 10px;
+  background: rgba(5,10,7,.9);
+  border: 1px dashed var(--border);
+  color: var(--gold);
+  text-align: center;
+  font-family: monospace;
+  font-size: 18px;
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+
+/* Features */
+
+.features-grid {
+  max-width: 1050px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(270px,1fr));
+  gap: 20px;
+}
+
+.feature {
+  padding: 25px;
+}
+
+.feature-icon {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 12px;
+  background: rgba(150,30,40,.16);
+  border: 1px solid var(--border);
+  font-size: 21px;
+  margin-bottom: 17px;
+}
+
+.feature h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.feature p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Christmas decoration */
+
+.christmas-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  color: var(--gold);
+  font-size: 21px;
+  margin: 0 auto;
+}
+
+.christmas-divider::before,
+.christmas-divider::after {
+  content: "";
+  height: 1px;
+  width: 75px;
+  background: linear-gradient(90deg,transparent,var(--gold));
+}
+
+.christmas-divider::after {
+  transform: rotate(180deg);
+}
+
+footer {
+  text-align: center;
+  border-top: 1px solid var(--border);
+  padding: 35px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 40px;
+}
+
+footer span {
+  color: var(--gold);
+}
+
+/* Animations */
+
+@keyframes glow {
+  from { opacity: .55; box-shadow: 0 0 5px var(--gold); }
+  to { opacity: 1; box-shadow: 0 0 18px var(--gold); }
+}
+
+@keyframes goldShimmer {
+  to { background-position: 250% center; }
+}
+
+@keyframes santaFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-13px); }
+}
+
+@keyframes twinkle {
+  0%,100% { opacity: .3; transform: scale(.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+/* Mobile */
+
+@media(max-width:680px) {
+  header {
+    padding: 15px 5%;
+  }
+
+  .logo {
+    font-size: 15px;
+  }
+
+  nav {
+    gap: 10px;
+  }
+
+  nav a:not(.nav-btn) {
+    display: none;
+  }
+
+  .nav-btn {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .hero {
+    padding: 80px 20px 65px;
+  }
+
+  .hero::after {
+    right: 0;
+    top: 12px;
+    font-size: 60px;
+    opacity: .5;
+  }
+
+  .hero::before {
+    left: 5%;
+    top: 35px;
+    font-size: 28px;
+  }
+
+  .hero p {
+    font-size: 14px;
+  }
+
+  .stats-bar {
+    grid-template-columns: 1fr;
+  }
+
+  section {
+    padding: 50px 5%;
+  }
+
+  .dashboard-grid,
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
 </head>
+
 <body>
+
+<div id="christmas-effects" aria-hidden="true"></div>
 
 <header>
   <div class="logo">
     <div class="logo-dot"></div>
     CLASSIC <span>NEHY</span> BOT
   </div>
+
   <nav>
     <a href="#home">Home</a>
     <a href="#dashboard">Dashboard</a>
@@ -388,15 +683,25 @@
 </header>
 
 <main>
+
   <div class="hero" id="home">
-    <div class="tag">⚡ NEXT-GEN WHATSAPP AUTOMATION</div>
-    <h1>Automate WhatsApp with <span>CLASSIC NEHY BOT</span></h1>
+    <div class="tag">🎄 CHRISTMAS SPECIAL EDITION 🎄</div>
+
+    <h1>
+      Merry Christmas
+      <span>CLASSIC NEHY BOT</span>
+    </h1>
+
+    <div class="christmas-divider">❄ ✦ ❄</div>
+
     <p>
-      Deploy your personal WhatsApp assistant in seconds. Link via pairing code,
-      customize command prefixes, and control AI auto-replies from one sleek dashboard.
+      Celebrate the season with smarter WhatsApp automation.
+      Connect your device, manage your bot and enjoy powerful
+      automation from one beautiful platform.
     </p>
+
     <div class="hero-actions">
-      <a href="#dashboard" class="btn-primary">Link Your Number</a>
+      <a href="#dashboard" class="btn-primary">🎁 Link Your Number</a>
       <a href="auth.html" class="btn-secondary">Open User Portal</a>
     </div>
   </div>
@@ -406,10 +711,12 @@
       <h4>99.9%</h4>
       <p>Cloud Uptime Target</p>
     </div>
+
     <div class="stat-box">
       <h4>&lt; 2s</h4>
       <p>Instant Pair Code Sync</p>
     </div>
+
     <div class="stat-box">
       <h4>24/7</h4>
       <p>Automated Responses</p>
@@ -418,54 +725,79 @@
 
   <section id="dashboard">
     <div class="section-title">
-      <h2>Live Control Center</h2>
+      <h2>🎄 Live Control Center 🎄</h2>
       <p>Monitor your bot status or pair a new WhatsApp device</p>
     </div>
 
     <div class="dashboard-grid">
-      <!-- Status Card -->
+
       <div class="card">
         <div class="card-header">
           <h3>Bot Overview</h3>
+
           <span class="badge-status" id="connectionBadge">
-            <span class="pulse"></span> <span id="connectionText">Checking...</span>
+            <span class="pulse"></span>
+            <span id="connectionText">Checking...</span>
           </span>
         </div>
+
         <div class="status-row">
           <span>Bot Name</span>
           <strong>CLASSIC NEHY BOT</strong>
         </div>
+
         <div class="status-row">
           <span>Developer</span>
           <strong>Classic Nehy</strong>
         </div>
+
         <div class="status-row">
           <span>Command Prefix</span>
           <strong class="mono">.</strong>
         </div>
+
         <div class="status-row">
           <span>Operating Mode</span>
           <strong>Private</strong>
         </div>
+
         <div class="status-row">
           <span>Session Storage</span>
           <strong class="mono">Supabase Cloud</strong>
         </div>
       </div>
 
-      <!-- Pairing Card -->
       <div class="card" id="pairingCard">
         <div class="card-header">
           <h3>Quick Pair Device</h3>
-          <span style="font-size: 12px; color: var(--text-muted);">No QR Needed</span>
+          <span style="font-size:12px;color:var(--muted)">No QR Needed</span>
         </div>
+
         <div class="input-group">
-          <label for="wa-phone">WhatsApp Number (with country code)</label>
-          <input type="tel" id="wa-phone" placeholder="e.g. 255712345678">
+          <label for="wa-phone">
+            WhatsApp Number (with country code)
+          </label>
+
+          <input
+            type="tel"
+            id="wa-phone"
+            placeholder="e.g. 255712345678"
+          >
         </div>
-        <button class="pair-btn" id="wa-pair-btn">Generate Pairing Code</button>
-        <div class="code-display" id="wa-code-display" title="Click to copy">XXXX-XXXX</div>
+
+        <button class="pair-btn" id="wa-pair-btn">
+          Generate Pairing Code
+        </button>
+
+        <div
+          class="code-display"
+          id="wa-code-display"
+          title="Click to copy"
+        >
+          XXXX-XXXX
+        </div>
       </div>
+
     </div>
   </section>
 
@@ -474,47 +806,119 @@
       <h2>Built for Speed & Control</h2>
       <p>Everything you need to run a powerful WhatsApp bot</p>
     </div>
+
     <div class="features-grid">
+
       <div class="feature">
         <div class="feature-icon">⚙️</div>
         <h3>Custom Bot Settings</h3>
         <p>Switch between Public and Private modes, change prefixes, and toggle features live.</p>
       </div>
+
       <div class="feature">
         <div class="feature-icon">🤖</div>
         <h3>Smart Auto-Reply</h3>
         <p>Set instant keyword triggers and welcome messages for groups and private chats.</p>
       </div>
+
       <div class="feature">
         <div class="feature-icon">✨</div>
         <h3>AI Chat Assistant</h3>
         <p>Connect AI models to answer questions, summarize texts, and chat naturally.</p>
       </div>
+
       <div class="feature">
         <div class="feature-icon">📊</div>
         <h3>Activity Dashboard</h3>
         <p>Track connected sessions, message logs, and server health from any browser.</p>
       </div>
+
       <div class="feature">
         <div class="feature-icon">👥</div>
         <h3>Multi-User Support</h3>
         <p>Allow registered users to link their own numbers with isolated settings.</p>
       </div>
+
       <div class="feature">
         <div class="feature-icon">🔐</div>
         <h3>Encrypted Sessions</h3>
         <p>Protected authentication powered by Supabase so your linked session stays safe.</p>
       </div>
+
     </div>
   </section>
+
 </main>
 
 <footer>
-  © 2026 CLASSIC NEHY BOT. Created by Classic Nehy.
+  <div class="christmas-divider">❄ ✦ ❄</div>
+  <p style="margin-top:18px">
+    © 2026 <span>CLASSIC NEHY BOT</span>. Created by Classic Nehy.
+  </p>
+  <p style="margin-top:8px">🎄 Wishing you a Merry Christmas 🎄</p>
 </footer>
+
+<script>
+(function () {
+  const effects = document.getElementById("christmas-effects");
+  if (!effects) return;
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (reducedMotion) return;
+
+  const flowers = ["✿", "❀", "✾"];
+  const flowerCount = window.innerWidth < 600 ? 6 : 12;
+  const snowCount = window.innerWidth < 600 ? 15 : 35;
+
+  for (let i = 0; i < flowerCount; i++) {
+    const flower = document.createElement("span");
+
+    flower.className = "floating-flower";
+    if (i % 3 === 0) flower.classList.add("white");
+
+    flower.textContent = flowers[i % flowers.length];
+    flower.style.left = Math.random() * 100 + "%";
+    flower.style.fontSize = (17 + Math.random() * 18) + "px";
+    flower.style.animationDuration = (13 + Math.random() * 14) + "s";
+    flower.style.animationDelay = (-Math.random() * 25) + "s";
+
+    effects.appendChild(flower);
+  }
+
+  for (let i = 0; i < snowCount; i++) {
+    const snow = document.createElement("span");
+
+    snow.className = "snowflake";
+    snow.textContent = "❄";
+    snow.style.left = Math.random() * 100 + "%";
+    snow.style.fontSize = (7 + Math.random() * 12) + "px";
+    snow.style.animationDuration = (9 + Math.random() * 15) + "s";
+    snow.style.animationDelay = (-Math.random() * 25) + "s";
+
+    effects.appendChild(snow);
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const sparkle = document.createElement("span");
+
+    sparkle.className = "sparkle";
+    sparkle.textContent = "✦";
+    sparkle.style.left = Math.random() * 100 + "%";
+    sparkle.style.fontSize = (8 + Math.random() * 10) + "px";
+    sparkle.style.animationDuration = (10 + Math.random() * 15) + "s";
+    sparkle.style.animationDelay = (-Math.random() * 20) + "s";
+
+    effects.appendChild(sparkle);
+  }
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+
 </body>
 </html>
