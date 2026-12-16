@@ -912,8 +912,18 @@ app.post("/api/payments/prepare", async (req, res) => {
     }
 
     const { data: authData, error: authError } =
-      await supabase.auth.getUser(token);
+  await supabase.auth.getUser(token);
 
+if (authError) {
+  console.error("Supabase token verification:", authError.message);
+}
+
+if (authError || !authData?.user) {
+  return res.status(401).json({
+    success: false,
+    message: "Login verification failed. Please log out and log in again."
+  });
+}
     if (authError || !authData.user) {
       return res.status(401).json({
         success: false,
