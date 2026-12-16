@@ -1057,93 +1057,94 @@ async function loadSubscription() {
 
 $("refreshSubscription").addEventListener("click", loadSubscription);
 
-/* ORIGINAL CHRISTMAS BELL MELODY
-   This is an original festive tune, not a copied commercial song.
-*/
+// SOFT CHRISTMAS MUSIC — CLASSIC NEHY BOT
 let audioContext = null;
 let musicTimer = null;
 let musicPlaying = false;
 let noteIndex = 0;
 let nextNoteTime = 0;
 
-const beat = 0.34;
-
-/* Frequency, duration, and rest after note.
-   The tune uses a festive bell-like melody with phrase breaks. */
 const christmasMelody = [
-  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
-  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
-  [659.25,.24,.04],[783.99,.24,.04],[523.25,.30,.04],
-  [587.33,.24,.04],[659.25,.58,.30],
+  [523.25,0.65],[659.25,0.65],[783.99,0.9],[659.25,0.65],
+  [587.33,0.65],[698.46,0.65],[880.00,0.9],[698.46,0.65],
+  [659.25,0.65],[783.99,0.65],[987.77,0.9],[783.99,0.65],
+  [698.46,0.65],[659.25,0.65],[587.33,1.1],[0,0.5],
 
-  [698.46,.24,.04],[698.46,.24,.04],[698.46,.30,.04],
-  [698.46,.24,.04],[698.46,.24,.04],[659.25,.24,.04],
-  [659.25,.24,.04],[659.25,.24,.04],[659.25,.24,.04],
-  [587.33,.24,.04],[587.33,.24,.04],[659.25,.24,.04],
-  [587.33,.42,.04],[783.99,.52,.30],
-
-  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
-  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
-  [659.25,.24,.04],[783.99,.24,.04],[523.25,.30,.04],
-  [587.33,.24,.04],[659.25,.58,.30]
+  [523.25,0.65],[587.33,0.65],[659.25,0.9],[783.99,0.9],
+  [698.46,0.65],[659.25,0.65],[587.33,1.1],[0,0.5]
 ];
 
-function playBell(frequency, duration, when) {
-  if (!audioContext) return;
+function softBell(frequency, duration, when) {
+  if (!audioContext || frequency === 0) return;
 
-  const now = when || audioContext.currentTime;
   const master = audioContext.createGain();
-  const bell = audioContext.createOscillator();
-  const overtone = audioContext.createOscillator();
+  const fundamental = audioContext.createOscillator();
+  const harmonic = audioContext.createOscillator();
+  const warmth = audioContext.createOscillator();
 
-  const envelope = audioContext.createGain();
-  const overtoneEnvelope = audioContext.createGain();
+  const mainGain = audioContext.createGain();
+  const harmonicGain = audioContext.createGain();
+  const warmthGain = audioContext.createGain();
 
-  bell.type = "sine";
-  bell.frequency.setValueAtTime(frequency, now);
+  fundamental.type = "sine";
+  fundamental.frequency.setValueAtTime(frequency, when);
 
-  overtone.type = "sine";
-  overtone.frequency.setValueAtTime(frequency * 2.01, now);
+  harmonic.type = "sine";
+  harmonic.frequency.setValueAtTime(frequency * 2, when);
 
-  envelope.gain.setValueAtTime(0.0001, now);
-  envelope.gain.exponentialRampToValueAtTime(0.20, now + 0.012);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  warmth.type = "sine";
+  warmth.frequency.setValueAtTime(frequency * 0.5, when);
 
-  overtoneEnvelope.gain.setValueAtTime(0.0001, now);
-  overtoneEnvelope.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
-  overtoneEnvelope.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.65);
+  // Gentle attack and long, smooth fade
+  mainGain.gain.setValueAtTime(0.0001, when);
+  mainGain.gain.exponentialRampToValueAtTime(0.095, when + 0.08);
+  mainGain.gain.exponentialRampToValueAtTime(
+    0.0001, when + duration + 0.45
+  );
 
-  master.gain.value = 0.75;
+  harmonicGain.gain.setValueAtTime(0.0001, when);
+  harmonicGain.gain.exponentialRampToValueAtTime(0.018, when + 0.1);
+  harmonicGain.gain.exponentialRampToValueAtTime(
+    0.0001, when + duration + 0.2
+  );
 
-  bell.connect(envelope);
-  overtone.connect(overtoneEnvelope);
+  warmthGain.gain.setValueAtTime(0.0001, when);
+  warmthGain.gain.exponentialRampToValueAtTime(0.025, when + 0.1);
+  warmthGain.gain.exponentialRampToValueAtTime(
+    0.0001, when + duration + 0.5
+  );
 
-  envelope.connect(master);
-  overtoneEnvelope.connect(master);
+  master.gain.value = 0.7;
+
+  fundamental.connect(mainGain);
+  harmonic.connect(harmonicGain);
+  warmth.connect(warmthGain);
+
+  mainGain.connect(master);
+  harmonicGain.connect(master);
+  warmthGain.connect(master);
+
   master.connect(audioContext.destination);
 
-  bell.start(now);
-  overtone.start(now);
+  fundamental.start(when);
+  harmonic.start(when);
+  warmth.start(when);
 
-  bell.stop(now + duration + 0.05);
-  overtone.stop(now + duration + 0.05);
+  fundamental.stop(when + duration + 0.6);
+  harmonic.stop(when + duration + 0.6);
+  warmth.stop(when + duration + 0.6);
 }
 
 function scheduleChristmasMusic() {
   if (!musicPlaying || !audioContext) return;
 
-  while (nextNoteTime < audioContext.currentTime + 0.5) {
-    const note = christmasMelody[noteIndex];
+  while (nextNoteTime < audioContext.currentTime + 0.6) {
+    const [frequency, duration] = christmasMelody[noteIndex];
 
-    playBell(note[0], note[1], nextNoteTime);
+    softBell(frequency, duration, nextNoteTime);
 
-    nextNoteTime += note[1] + note[2] + beat * 0.12;
-    noteIndex++;
-
-    if (noteIndex >= christmasMelody.length) {
-      noteIndex = 0;
-      nextNoteTime += 0.7;
-    }
+    nextNoteTime += duration + 0.12;
+    noteIndex = (noteIndex + 1) % christmasMelody.length;
   }
 }
 
@@ -1166,9 +1167,11 @@ async function startMusic() {
 
     musicPlaying = true;
     noteIndex = 0;
-    nextNoteTime = audioContext.currentTime + 0.05;
+    nextNoteTime = audioContext.currentTime + 0.1;
 
-    $("musicStatus").textContent = "🔔 Christmas bell melody is playing.";
+    $("musicStatus").textContent =
+      "🔔 Soft Christmas chimes are playing.";
+
     $("playMusic").textContent = "♫ PLAYING";
 
     scheduleChristmasMusic();
@@ -1191,12 +1194,13 @@ function stopMusic() {
     audioContext.suspend();
   }
 
-  $("musicStatus").textContent = "Christmas melody stopped.";
+  $("musicStatus").textContent = "Christmas music stopped.";
   $("playMusic").textContent = "▶ PLAY";
 }
 
 $("playMusic").addEventListener("click", startMusic);
 $("stopMusic").addEventListener("click", stopMusic);
+
 
 // SNOW ANIMATION
 (function createSnow() {
