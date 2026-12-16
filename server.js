@@ -897,11 +897,19 @@ app.post("/pair", async (req, res) => {
 // START SERVER
 // --------------------------------------------------
 
+
 app.post("/api/payments/prepare", async (req, res) => {
   try {
+    if (!supabase) {
+      return res.status(503).json({
+        success: false,
+        message: "Payment service is not configured."
+      });
+    }
+
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7)
+      ? authHeader.slice(7).trim()
       : "";
 
     if (!token) {
@@ -909,6 +917,57 @@ app.post("/api/payments/prepare", async (req, res) => {
         success: false,
         message: "Please log in first."
       });
+    }
+
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser(token);
+
+    if (authError || !authData?.user) {
+      console.error(
+        "Payment authentication failed:",
+        authError?.message || "No user returned"
+      );
+
+      return res.status(401).json({
+        success: false,
+        message: "Login verification failed. Please log out and log in again."
+      });
+    }
+
+    const { data, error } = await supabase
+      .from("payments")
+      .insert({
+        user_id: authData.user.id,
+        plan: "premium",
+        amount: 3000,
+        currency: "TZS",
+        provider: "clickpesa",
+        status: "pending"
+      })
+      .select("id, status, amount, currency")
+      .single();
+
+    if (error) {
+      console.error("Payment database error:", error.message);
+      throw error;
+    }
+
+    return res.json({
+      success: true,
+      payment: data,
+      message: "Payment request prepared. Checkout is not yet available."
+    });
+
+  } catch (error) {
+    console.error("Payment preparation error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not prepare payment."
+    });
+  }
+});
+
     }
 
     const { data: authData, error: authError } =
