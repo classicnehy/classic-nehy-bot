@@ -25,12 +25,9 @@ const {
   fetchLatestBaileysVersion
 } = baileys;
 
-// --------------------------------------------------
-// CONFIGURATION
-// --------------------------------------------------
-
 const app = express();
 const PORT = process.env.PORT || 3000;
+const TOTAL_BOT_SLOTS = 100;
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -63,17 +60,14 @@ const __dirname = path.dirname(__filename);
 // --------------------------------------------------
 
 process.on("unhandledRejection", reason => {
-  logger.error(
-    { error: String(reason) },
-    "UNHANDLED REJECTION"
-  );
+  logger.error({ error: String(reason) }, "UNHANDLED REJECTION");
 });
 
 process.on("uncaughtException", error => {
-  logger.fatal(
-    { error: error.message, stack: error.stack },
-    "UNCAUGHT EXCEPTION"
-  );
+  logger.fatal({
+    error: error.message,
+    stack: error.stack
+  }, "UNCAUGHT EXCEPTION");
 });
 
 // --------------------------------------------------
@@ -108,22 +102,17 @@ function createInstance(userId) {
     userId,
     sock: null,
     state: createBotState(),
-
     connected: false,
     connecting: false,
     connectionState: "closed",
-
     pairing: false,
     pairingCode: null,
     pairingWaiters: [],
-
     qr: null,
     qrReady: false,
     ownerJid: null,
-
     reconnectTimer: null,
     lastError: null,
-
     manuallyDisconnected: false,
     generation: 0
   };
@@ -141,13 +130,8 @@ function getInstance(userId) {
 // HELPERS
 // --------------------------------------------------
 
-function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
 function getErrorMessage(error) {
   if (!error) return "Unknown error";
-
   if (typeof error === "string") return error;
 
   return error.message ||
@@ -401,19 +385,11 @@ async function startWhatsApp(instance) {
       });
     });
 
-    // ----------------------------------------------
-    // CONNECTION EVENTS
-    // ----------------------------------------------
-
     sock.ev.on("connection.update", update => {
       void (async () => {
         if (generation !== instance.generation) return;
 
-        const {
-          connection,
-          lastDisconnect,
-          qr
-        } = update;
+        const { connection, lastDisconnect, qr } = update;
 
         if (connection) {
           instance.connectionState = connection;
@@ -518,10 +494,6 @@ async function startWhatsApp(instance) {
       });
     });
 
-    // ----------------------------------------------
-    // INCOMING WHATSAPP MESSAGES
-    // ----------------------------------------------
-
     sock.ev.on("messages.upsert", ({ messages, type }) => {
       void (async () => {
         logger.info({
@@ -544,11 +516,10 @@ async function startWhatsApp(instance) {
               remoteJid.endsWith("@newsletter")
             ) continue;
 
-            // Avoid replying to our own outgoing messages.
             if (msg.key.fromMe) continue;
 
-            const content = baileys
-              .extractMessageContent(msg.message);
+            const content =
+              baileys.extractMessageContent(msg.message);
 
             const message =
               content?.conversation ||
@@ -633,10 +604,8 @@ async function startWhatsApp(instance) {
               ownerJid: instance.ownerJid,
               botState: instance.state,
               sendBotMessage,
-
               setBotModeInDb: mode =>
                 setBotModeInDb(mode, instance),
-
               logger
             });
 
@@ -664,10 +633,6 @@ async function startWhatsApp(instance) {
         logger.error(error, "MESSAGE EVENT FAILED");
       });
     });
-
-    // ----------------------------------------------
-    // CALL EVENTS
-    // ----------------------------------------------
 
     sock.ev.on("call", calls => {
       void (async () => {
@@ -711,6 +676,30 @@ app.get("/health", (req, res) => {
     service: "Classic Nehy Bot",
     status: "Online",
     timestamp: new Date().toISOString()
+  });
+});
+
+// --------------------------------------------------
+// PUBLIC PLATFORM STATISTICS
+// --------------------------------------------------
+
+app.get("/api/public/stats", (req, res) => {
+  const botsPaired = [...sessions.values()].filter(
+    instance =>
+      instance.connected &&
+      Boolean(instance.sock)
+  ).length;
+
+  res.json({
+    success: true,
+    botsPaired,
+    server: "Online",
+    totalSlots: TOTAL_BOT_SLOTS,
+    availableSlots: Math.max(
+      0,
+      TOTAL_BOT_SLOTS - botsPaired
+    ),
+    updatedAt: new Date().toISOString()
   });
 });
 
@@ -853,7 +842,6 @@ app.post(
       instance.pairing = false;
 
       clearTimeout(instance.reconnectTimer);
-
       instance.generation++;
 
       rejectPairingWaiters(
