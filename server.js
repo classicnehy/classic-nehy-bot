@@ -5,15 +5,10 @@ import pino from "pino";
 import QRCode from "qrcode";
 import path from "path";
 import { fileURLToPath } from "url";
-
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
 
-import {
-  createBotState,
-  handleCommand
-} from "./commands.js";
-
+import { createBotState, handleCommand } from "./commands.js";
 import {
   useSupabaseAuthState,
   clearSupabaseAuthState
@@ -27,7 +22,7 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const TOTAL_BOT_SLOTS = 100;
+const MAX_BOT_SLOTS = Number(process.env.MAX_BOT_SLOTS || 100);
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -55,10 +50,6 @@ const logger = pino({
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// --------------------------------------------------
-// ERROR HANDLING
-// --------------------------------------------------
-
 process.on("unhandledRejection", reason => {
   logger.error({ error: String(reason) }, "UNHANDLED REJECTION");
 });
@@ -69,10 +60,6 @@ process.on("uncaughtException", error => {
     stack: error.stack
   }, "UNCAUGHT EXCEPTION");
 });
-
-// --------------------------------------------------
-// MIDDLEWARE
-// --------------------------------------------------
 
 app.use(cors({
   origin: true,
@@ -88,7 +75,7 @@ app.use((req, res, next) => {
 });
 
 // --------------------------------------------------
-// SESSIONS
+// CUSTOMER SESSIONS
 // --------------------------------------------------
 
 const sessions = new Map();
@@ -170,7 +157,6 @@ function waitForPairingReady(instance, timeout = 30000) {
     }
 
     let finished = false;
-    let timer;
 
     const waiter = {
       resolve: () => finish(),
@@ -196,7 +182,7 @@ function waitForPairingReady(instance, timeout = 30000) {
 
     instance.pairingWaiters.push(waiter);
 
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       finish(new Error(
         "WhatsApp pairing initialization timed out."
       ));
@@ -233,7 +219,7 @@ async function authenticate(req, res, next) {
     next();
 
   } catch (error) {
-    logger.error(error, "Authentication failed");
+    logger.error(error, "AUTHENTICATION FAILED");
 
     res.status(500).json({
       error: "Authentication service unavailable."
@@ -352,8 +338,7 @@ async function startWhatsApp(instance) {
         sessionId(instance.userId)
       );
 
-    const { version } =
-      await fetchLatestBaileysVersion();
+    const { version } = await fetchLatestBaileysVersion();
 
     if (generation !== instance.generation) {
       throw new Error("Connection cancelled.");
@@ -363,14 +348,11 @@ async function startWhatsApp(instance) {
       version,
       auth: state,
       logger: pino({ level: "silent" }),
-      browser: [
-        "Classic Nehy Bot",
-        "Chrome",
-        "1.0.0"
-      ],
+      browser: ["Classic Nehy Bot", "Chrome", "1.0.0"],
       printQRInTerminal: false,
       markOnlineOnConnect: false,
-      syncFullHistory: false
+      syncFullHistory: false,
+      generateHighQualityLinkPreview: false
     });
 
     instance.sock = sock;
@@ -381,9 +363,11 @@ async function startWhatsApp(instance) {
         logger.error({
           userId: instance.userId,
           error: getErrorMessage(error)
-        }, "Credentials save failed");
+        }, "CREDENTIAL SAVE FAILED");
       });
     });
+
+    // CONNECTION EVENTS
 
     sock.ev.on("connection.update", update => {
       void (async () => {
@@ -406,7 +390,7 @@ async function startWhatsApp(instance) {
           try {
             instance.qr = await QRCode.toDataURL(qr);
           } catch (error) {
-            logger.error(error, "QR generation failed");
+            logger.error(error, "QR GENERATION FAILED");
           }
         }
 
@@ -417,9 +401,7 @@ async function startWhatsApp(instance) {
           instance.pairingCode = null;
           instance.qr = null;
           instance.lastError = null;
-
-          instance.ownerJid =
-            normalizeJid(sock.user?.id);
+          instance.ownerJid = normalizeJid(sock.user?.id);
 
           logger.info({
             userId: instance.userId,
@@ -494,19 +476,15 @@ async function startWhatsApp(instance) {
       });
     });
 
+    // INCOMING MESSAGES
+
     sock.ev.on("messages.upsert", ({ messages, type }) => {
       void (async () => {
-        logger.info({
-          userId: instance.userId,
-          type,
-          count: messages?.length || 0
-        }, "INCOMING WHATSAPP MESSAGE");
-
         if (type !== "notify") return;
 
         for (const msg of messages || []) {
           try {
-            if (!msg.message) continue;
+            if (!msg.message || msg.key.fromMe) continue;
 
             const remoteJid = msg.key.remoteJid;
             if (!remoteJid) continue;
@@ -515,8 +493,6 @@ async function startWhatsApp(instance) {
               remoteJid === "status@broadcast" ||
               remoteJid.endsWith("@newsletter")
             ) continue;
-
-            if (msg.key.fromMe) continue;
 
             const content =
               baileys.extractMessageContent(msg.message);
@@ -535,13 +511,11 @@ async function startWhatsApp(instance) {
               userId: instance.userId,
               remoteJid,
               message
-            }, "MESSAGE TEXT RECEIVED");
+            }, "INCOMING MESSAGE");
 
             const prefix = instance.state.prefix || ".";
 
-            if (!message.trim().startsWith(prefix)) {
-              continue;
-            }
+            if (!message.trim().startsWith(prefix)) continue;
 
             const parts = message
               .trim()
@@ -552,9 +526,9 @@ async function startWhatsApp(instance) {
             const command =
               (parts.shift() || "").toLowerCase();
 
-            const args = parts;
-
             if (!command) continue;
+
+            const args = parts;
 
             const sender = normalizeJid(
               msg.key.participant || remoteJid
@@ -564,36 +538,28 @@ async function startWhatsApp(instance) {
               Boolean(instance.ownerJid) &&
               sender === instance.ownerJid;
 
-            logger.info({
-              userId: instance.userId,
-              command,
-              sender,
-              isOwner,
-              mode: instance.state.mode
-            }, "PROCESSING BOT COMMAND");
-
-            const sendBotMessage = async (
-              jid,
-              text,
-              options = {}
-            ) => {
-              logger.info({
-                userId: instance.userId,
-                jid
-              }, "SENDING BOT MESSAGE");
+            const sendBotMessage = async (jid, text, options = {}) => {
+              logger.info({ userId: instance.userId, jid },
+                "SENDING BOT MESSAGE");
 
               const result = await sock.sendMessage(jid, {
                 text,
                 ...options
               });
 
-              logger.info({
-                userId: instance.userId,
-                jid
-              }, "BOT MESSAGE SENT");
+              logger.info({ userId: instance.userId, jid },
+                "BOT MESSAGE SENT");
 
               return result;
             };
+
+            logger.info({
+              userId: instance.userId,
+              command,
+              sender,
+              isOwner,
+              mode: instance.state.mode
+            }, "PROCESSING COMMAND");
 
             await handleCommand({
               sock,
@@ -609,17 +575,17 @@ async function startWhatsApp(instance) {
               logger
             });
 
-            logger.info({
-              userId: instance.userId,
-              command
-            }, "BOT COMMAND COMPLETED");
-
             await saveSettings(instance).catch(error => {
               logger.error({
                 userId: instance.userId,
                 error: getErrorMessage(error)
               }, "SETTINGS SYNC FAILED");
             });
+
+            logger.info({
+              userId: instance.userId,
+              command
+            }, "COMMAND COMPLETED");
 
           } catch (error) {
             logger.error({
@@ -633,6 +599,8 @@ async function startWhatsApp(instance) {
         logger.error(error, "MESSAGE EVENT FAILED");
       });
     });
+
+    // CALL EVENTS
 
     sock.ev.on("call", calls => {
       void (async () => {
@@ -680,28 +648,49 @@ app.get("/health", (req, res) => {
 });
 
 // --------------------------------------------------
-// PUBLIC PLATFORM STATISTICS
+// GLOBAL DASHBOARD STATISTICS
 // --------------------------------------------------
 
-app.get("/api/public/stats", (req, res) => {
-  const botsPaired = [...sessions.values()].filter(
-    instance =>
-      instance.connected &&
-      Boolean(instance.sock)
-  ).length;
+app.get(
+  "/api/dashboard/stats",
+  authenticate,
+  async (req, res) => {
+    try {
+      const { count, error } = await supabase
+        .from("baileys_auth")
+        .select("session_id", {
+          count: "exact",
+          head: true
+        })
+        .eq("key", "creds");
 
-  res.json({
-    success: true,
-    botsPaired,
-    server: "Online",
-    totalSlots: TOTAL_BOT_SLOTS,
-    availableSlots: Math.max(
-      0,
-      TOTAL_BOT_SLOTS - botsPaired
-    ),
-    updatedAt: new Date().toISOString()
-  });
-});
+      if (error) throw error;
+
+      const botsPaired = count || 0;
+
+      res.json({
+        success: true,
+        stats: {
+          botsPaired,
+          servers: 1,
+          availableSlots: Math.max(
+            0,
+            MAX_BOT_SLOTS - botsPaired
+          )
+        }
+      });
+
+    } catch (error) {
+      logger.error({
+        error: getErrorMessage(error)
+      }, "DASHBOARD STATISTICS FAILED");
+
+      res.status(500).json({
+        error: "Unable to load dashboard statistics."
+      });
+    }
+  }
+);
 
 // --------------------------------------------------
 // WHATSAPP STATUS
@@ -782,7 +771,7 @@ app.post(
       instance.pairingCode = pairingCode;
       instance.pairing = false;
 
-      return res.json({
+      res.json({
         success: true,
         pairingCode
       });
@@ -797,7 +786,7 @@ app.post(
         error: getErrorMessage(error)
       }, "PAIRING FAILED");
 
-      return res.status(500).json({
+      res.status(500).json({
         error: instance.lastError
       });
     }
@@ -897,7 +886,6 @@ app.get(
   async (req, res) => {
     try {
       const instance = getInstance(req.user.id);
-
       await loadSettings(instance);
 
       res.json({
