@@ -751,7 +751,11 @@ app.get("/config.js", (req, res) => {
     path.join(ROOT_DIR, "config.js")
   );
 });
-
+app.get("/app.js", (req, res) => {
+  res.sendFile(
+    path.join(ROOT_DIR, "app.js")
+  );
+});
 // --------------------------------------------------
 // HEALTH CHECK
 // --------------------------------------------------
