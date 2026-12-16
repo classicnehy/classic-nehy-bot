@@ -14,7 +14,10 @@ import {
   OWNER_JID
 } from "./commands.js";
 
-import { useSupabaseAuthState } from "./supabaseAuth.js";
+import {
+  useSupabaseAuthState,
+  clearSupabaseAuthState
+} from "./supabaseAuth.js";
 
 // --------------------------------------------------
 // BAILEYS
