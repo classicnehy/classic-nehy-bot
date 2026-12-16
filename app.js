@@ -21,9 +21,22 @@
       window.SUPABASE_ANON_KEY
     );
 
-    const { error } = await client.auth.getSession();
-    if (error) throw error;
-    window.supabaseClient = client;
+    const { data, error } = await client.auth.getSession();
+if (error) throw error;
+
+window.supabaseClient = client;
+
+const authLink = document.querySelector(
+  'nav a[href="auth.html"]'
+);
+
+if (authLink && data.session) {
+  authLink.textContent = "Dashboard";
+  authLink.href = "dashboard.html";
+} else if (authLink) {
+  authLink.textContent = "Sign In / Register";
+  authLink.href = "auth.html";
+}
 
     // Check Render backend & WhatsApp status
     const backendUrl = window.BACKEND_URL;
