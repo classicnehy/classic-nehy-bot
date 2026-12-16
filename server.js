@@ -44,7 +44,9 @@ const PORT = process.env.PORT || 3000;
 // SUPABASE
 // --------------------------------------------------
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_URL =
+  process.env.SUPABASE_URL || "";
+
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
@@ -54,18 +56,33 @@ const supabase =
     : null;
 
 const AUTH_SESSION_ID = "classic-nehy-main";
-const logger = pino({ level: "silent" });
+
+const logger = pino({
+  level: "silent"
+});
 
 // --------------------------------------------------
 // BOT VARIABLES
 // --------------------------------------------------
 
 let sock = null;
+
 let botStatus = "Not connected";
+
+let waConnectionState = "close";
+
+let waRegistered = false;
+
 let latestQrDataUrl = null;
+
 let welcomeSent = false;
+
 let isStarting = false;
+
+let pairingInProgress = false;
+
 let reconnectTimer = null;
+
 let reconnectAttempts = 0;
 
 const botSentIds = new Set();
@@ -105,12 +122,20 @@ function getStatistics() {
 // --------------------------------------------------
 
 function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
 }
 
-async function sendBotMessage(jid, content, options = {}) {
-  if (!sock) {
-    throw new Error("WhatsApp is not connected.");
+async function sendBotMessage(
+  jid,
+  content,
+  options = {}
+) {
+  if (!sock || botStatus !== "Connected") {
+    throw new Error(
+      "WhatsApp is not connected."
+    );
   }
 
   const sent = await sock.sendMessage(
@@ -149,6 +174,7 @@ async function syncModeFromDb() {
     if (data?.mode) {
       botState.mode = data.mode;
     }
+
   } catch (error) {
     console.error(
       "Mode restore failed:",
@@ -161,23 +187,28 @@ async function setBotModeInDb(newMode) {
   if (!supabase) return;
 
   try {
-    const { data: existing, error: readError } =
-      await supabase
-        .from("bot_settings")
-        .select("id")
-        .limit(1)
-        .maybeSingle();
+    const {
+      data: existing,
+      error: readError
+    } = await supabase
+      .from("bot_settings")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
 
     if (readError) throw readError;
 
     if (existing) {
       const { error } = await supabase
         .from("bot_settings")
-        .update({ mode: newMode })
+        .update({
+          mode: newMode
+        })
         .eq("id", existing.id);
 
       if (error) throw error;
     }
+
   } catch (error) {
     console.error(
       "Mode save failed:",
@@ -206,6 +237,7 @@ async function scheduleReconnect() {
 
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
+
     await startWhatsApp();
   }, wait);
 }
@@ -215,7 +247,10 @@ async function scheduleReconnect() {
 // --------------------------------------------------
 
 async function startWhatsApp() {
-  if (isStarting || botStatus === "Connected") {
+  if (
+    isStarting ||
+    botStatus === "Connected"
+  ) {
     return;
   }
 
@@ -242,10 +277,26 @@ async function startWhatsApp() {
       sock = null;
     }
 
+    waConnectionState = "close";
+
     await syncModeFromDb();
 
-    const { state, saveCreds } =
-      await useSupabaseAuthState(AUTH_SESSION_ID);
+    const {
+      state,
+      saveCreds
+    } = await useSupabaseAuthState(
+      AUTH_SESSION_ID
+    );
+
+    // Remember whether this session is already registered.
+    waRegistered = Boolean(
+      state?.creds?.registered
+    );
+
+    console.log(
+      "WhatsApp registered session:",
+      waRegistered
+    );
 
     const { version } =
       await fetchLatestBaileysVersion();
@@ -262,59 +313,91 @@ async function startWhatsApp() {
       keepAliveIntervalMs: 25000
     });
 
-    sock.ev.on("creds.update", async () => {
-      try {
-        await saveCreds();
+    const activeSocket = sock;
 
-        console.log(
-          "WhatsApp credentials saved to Supabase."
-        );
-      } catch (error) {
-        console.error(
-          "Credentials backup failed:",
-          error.message
-        );
-      }
-    });
+    // --------------------------------------------------
+    // SAVE CREDENTIALS
+    // --------------------------------------------------
 
-    // ANTI-CALL
+    sock.ev.on(
+      "creds.update",
+      async () => {
+        try {
+          await saveCreds();
 
-    sock.ev.on("call", async calls => {
-      if (!botState.anticall) return;
+          waRegistered = Boolean(
+            state?.creds?.registered
+          );
 
-      for (const call of calls) {
-        if (call.status === "offer") {
-          try {
-            await sock.rejectCall(
-              call.id,
-              call.from
-            );
+          console.log(
+            "WhatsApp credentials saved to Supabase."
+          );
 
-            await sendBotMessage(call.from, {
-              text:
-                "📵 *CLASSIC NEHY BOT:* Calls are automatically rejected."
-            });
-          } catch {}
+        } catch (error) {
+          console.error(
+            "Credentials backup failed:",
+            error.message
+          );
         }
       }
-    });
+    );
 
+    // --------------------------------------------------
+    // ANTI-CALL
+    // --------------------------------------------------
+
+    sock.ev.on(
+      "call",
+      async calls => {
+        if (!botState.anticall) return;
+
+        for (const call of calls) {
+          if (call.status === "offer") {
+            try {
+              await activeSocket.rejectCall(
+                call.id,
+                call.from
+              );
+
+              await sendBotMessage(
+                call.from,
+                {
+                  text:
+                    "📵 *CLASSIC NEHY BOT:* Calls are automatically rejected."
+                }
+              );
+
+            } catch {}
+          }
+        }
+      }
+    );
+
+    // --------------------------------------------------
     // GROUP WELCOME AND GOODBYE
+    // --------------------------------------------------
 
     sock.ev.on(
       "group-participants.update",
-      async ({ id, participants, action }) => {
+      async ({
+        id,
+        participants,
+        action
+      }) => {
         try {
           if (
             action === "add" &&
             botState.welcomeGroups.has(id)
           ) {
             for (const user of participants) {
-              await sendBotMessage(id, {
-                text:
-                  `👋 Welcome @${user.split("@")[0]} to the group!`,
-                mentions: [user]
-              });
+              await sendBotMessage(
+                id,
+                {
+                  text:
+                    `👋 Welcome @${user.split("@")[0]} to the group!`,
+                  mentions: [user]
+                }
+              );
             }
           }
 
@@ -323,18 +406,24 @@ async function startWhatsApp() {
             botState.goodbyeGroups.has(id)
           ) {
             for (const user of participants) {
-              await sendBotMessage(id, {
-                text:
-                  `🚪 Goodbye @${user.split("@")[0]}!`,
-                mentions: [user]
-              });
+              await sendBotMessage(
+                id,
+                {
+                  text:
+                    `🚪 Goodbye @${user.split("@")[0]}!`,
+                  mentions: [user]
+                }
+              );
             }
           }
+
         } catch {}
       }
     );
 
+    // --------------------------------------------------
     // CONNECTION EVENTS
+    // --------------------------------------------------
 
     sock.ev.on(
       "connection.update",
@@ -343,12 +432,22 @@ async function startWhatsApp() {
         lastDisconnect,
         qr
       }) => {
+        if (connection) {
+          waConnectionState = connection;
+
+          console.log(
+            "WhatsApp connection state:",
+            connection
+          );
+        }
+
         if (qr) {
           try {
             latestQrDataUrl =
               await QRCode.toDataURL(qr);
 
             botStatus = "Waiting for QR scan";
+
           } catch (error) {
             console.error(
               "QR generation failed:",
@@ -357,20 +456,31 @@ async function startWhatsApp() {
           }
         }
 
+        // CONNECTION OPEN
+
         if (connection === "open") {
           botStatus = "Connected";
+
+          waConnectionState = "open";
+
           latestQrDataUrl = null;
+
           reconnectAttempts = 0;
+
+          pairingInProgress = false;
 
           console.log(
             "CLASSIC NEHY BOT connected!"
           );
 
-          if (!welcomeSent && sock?.user?.id) {
+          if (
+            !welcomeSent &&
+            activeSocket?.user?.id
+          ) {
             welcomeSent = true;
 
             const connectedJid =
-              sock.user.id.split(":")[0] +
+              activeSocket.user.id.split(":")[0] +
               "@s.whatsapp.net";
 
             try {
@@ -387,6 +497,7 @@ async function startWhatsApp() {
                     `Send *${botState.prefix}menu* to open all commands!`
                 }
               );
+
             } catch (error) {
               console.error(
                 "Welcome message failed:",
@@ -396,8 +507,12 @@ async function startWhatsApp() {
           }
         }
 
+        // CONNECTION CLOSED
+
         if (connection === "close") {
           botStatus = "Not connected";
+
+          waConnectionState = "close";
 
           const statusCode =
             lastDisconnect?.error?.output?.statusCode;
@@ -412,9 +527,15 @@ async function startWhatsApp() {
             lastDisconnect?.error?.message
           );
 
-          sock = null;
+          if (sock === activeSocket) {
+            sock = null;
+          }
+
           latestQrDataUrl = null;
+
           welcomeSent = false;
+
+          pairingInProgress = false;
 
           if (
             statusCode === DisconnectReason.loggedOut
@@ -431,11 +552,16 @@ async function startWhatsApp() {
       }
     );
 
+    // --------------------------------------------------
     // INCOMING MESSAGES
+    // --------------------------------------------------
 
     sock.ev.on(
       "messages.upsert",
-      async ({ messages, type }) => {
+      async ({
+        messages,
+        type
+      }) => {
         if (type !== "notify") return;
 
         for (const msg of messages) {
@@ -446,20 +572,26 @@ async function startWhatsApp() {
               continue;
             }
 
-            const chatJid = msg.key.remoteJid;
+            const chatJid =
+              msg.key.remoteJid;
 
             // STATUS VIEW AND REACTION
 
-            if (chatJid === "status@broadcast") {
+            if (
+              chatJid === "status@broadcast"
+            ) {
               const posterJid =
                 msg.key.participant;
 
-              if (!posterJid || msg.key.fromMe) {
+              if (
+                !posterJid ||
+                msg.key.fromMe
+              ) {
                 continue;
               }
 
               if (botState.autoviewstatus) {
-                await sock.readMessages([
+                await activeSocket.readMessages([
                   msg.key
                 ]);
               }
@@ -478,7 +610,7 @@ async function startWhatsApp() {
                   ];
 
                 try {
-                  await sock.sendMessage(
+                  await activeSocket.sendMessage(
                     "status@broadcast",
                     {
                       react: {
@@ -490,6 +622,7 @@ async function startWhatsApp() {
                       statusJidList: [posterJid]
                     }
                   );
+
                 } catch {}
               }
 
@@ -506,7 +639,9 @@ async function startWhatsApp() {
                 msg.message.protocolMessage.key?.id;
 
               const cached =
-                botState.messageStore.get(deletedId);
+                botState.messageStore.get(
+                  deletedId
+                );
 
               if (cached) {
                 await sendBotMessage(
@@ -534,7 +669,8 @@ async function startWhatsApp() {
               ""
             ).trim();
 
-            const isOwner = Boolean(msg.key.fromMe);
+            const isOwner =
+              Boolean(msg.key.fromMe);
 
             const senderJid =
               msg.key.participant || chatJid;
@@ -563,7 +699,10 @@ async function startWhatsApp() {
 
             // AUTO REACT
 
-            if (botState.autoreact && !isOwner) {
+            if (
+              botState.autoreact &&
+              !isOwner
+            ) {
               const emojis = [
                 "❤️", "🔥", "👍", "😂", "⚡"
               ];
@@ -575,7 +714,7 @@ async function startWhatsApp() {
                   )
                 ];
 
-              await sock.sendMessage(
+              await activeSocket.sendMessage(
                 chatJid,
                 {
                   react: {
@@ -594,7 +733,7 @@ async function startWhatsApp() {
               !isOwner &&
               /https?:\/\/|chat\.whatsapp\.com/i.test(text)
             ) {
-              await sock.sendMessage(
+              await activeSocket.sendMessage(
                 chatJid,
                 {
                   delete: msg.key
@@ -615,7 +754,9 @@ async function startWhatsApp() {
 
             // COMMAND HANDLER
 
-            if (text.startsWith(botState.prefix)) {
+            if (
+              text.startsWith(botState.prefix)
+            ) {
               if (
                 botState.mode === "private" &&
                 !isOwner &&
@@ -625,12 +766,15 @@ async function startWhatsApp() {
               }
 
               if (botState.autotyping) {
-                await sock.sendPresenceUpdate(
+                await activeSocket.sendPresenceUpdate(
                   "composing",
                   chatJid
                 );
-              } else if (botState.autorecording) {
-                await sock.sendPresenceUpdate(
+
+              } else if (
+                botState.autorecording
+              ) {
+                await activeSocket.sendPresenceUpdate(
                   "recording",
                   chatJid
                 );
@@ -647,10 +791,11 @@ async function startWhatsApp() {
               const command =
                 (parts[0] || "").toLowerCase();
 
-              const args = parts.slice(1);
+              const args =
+                parts.slice(1);
 
               await handleCommand({
-                sock,
+                sock: activeSocket,
                 msg,
                 command,
                 args,
@@ -676,10 +821,13 @@ async function startWhatsApp() {
                 const url =
                   `https://text.pollinations.ai/${encodeURIComponent(text)}`;
 
-                const response = await axios.get(
-                  url,
-                  { timeout: 30000 }
-                );
+                const response =
+                  await axios.get(
+                    url,
+                    {
+                      timeout: 30000
+                    }
+                  );
 
                 await sendBotMessage(
                   chatJid,
@@ -690,6 +838,7 @@ async function startWhatsApp() {
                     quoted: msg
                   }
                 );
+
               } catch (error) {
                 console.error(
                   "AI chatbot error:",
@@ -715,6 +864,9 @@ async function startWhatsApp() {
     );
 
     botStatus = "Startup failed";
+
+    waConnectionState = "close";
+
     sock = null;
 
     await scheduleReconnect();
@@ -766,11 +918,17 @@ app.get("/app.js", (req, res) => {
   );
 });
 
-app.get("/google525657d28cde1cea.html", (req, res) => {
-  res.sendFile(
-    path.join(ROOT_DIR, "google525657d28cde1cea.html")
-  );
-});
+app.get(
+  "/google525657d28cde1cea.html",
+  (req, res) => {
+    res.sendFile(
+      path.join(
+        ROOT_DIR,
+        "google525657d28cde1cea.html"
+      )
+    );
+  }
+);
 
 // --------------------------------------------------
 // HEALTH CHECK + DASHBOARD STATISTICS
@@ -781,6 +939,8 @@ app.get("/health", (req, res) => {
     status: "online",
     service: "CLASSIC NEHY BOT Backend",
     whatsapp: botStatus,
+    connection: waConnectionState,
+    registered: waRegistered,
     mode: botState.mode,
     uptime: Math.floor(process.uptime()),
     supabaseConfigured: Boolean(supabase),
@@ -801,10 +961,12 @@ app.get("/qr", async (req, res) => {
 
   if (!sock && !isStarting) {
     await startWhatsApp();
-    await delay(2500);
   }
 
-  res.json({
+  // Give the socket time to emit its QR event.
+  await delay(2500);
+
+  return res.json({
     status: botStatus,
     qr: latestQrDataUrl
   });
@@ -815,54 +977,131 @@ app.get("/qr", async (req, res) => {
 // --------------------------------------------------
 
 app.post("/pair", async (req, res) => {
-  const { phoneNumber } = req.body;
+  const { phoneNumber } = req.body || {};
 
-  if (!phoneNumber) {
+  const cleanNumber = String(
+    phoneNumber || ""
+  ).replace(/[^0-9]/g, "");
+
+  if (
+    !cleanNumber ||
+    cleanNumber.length < 8 ||
+    cleanNumber.length > 15
+  ) {
     return res.status(400).json({
       error:
-        "Phone number with country code is required"
+        "Enter a valid phone number with country code."
     });
   }
 
   if (botStatus === "Connected") {
     return res.status(409).json({
-      error: "WhatsApp is already connected."
+      error:
+        "WhatsApp is already connected."
     });
   }
 
+  if (pairingInProgress) {
+    return res.status(409).json({
+      error:
+        "A pairing request is already in progress."
+    });
+  }
+
+  pairingInProgress = true;
+
   try {
+    if (waRegistered) {
+      return res.status(409).json({
+        error:
+          "An existing WhatsApp session is registered. Allow it to reconnect instead of requesting a new pairing code."
+      });
+    }
+
     if (!sock && !isStarting) {
       await startWhatsApp();
     }
 
-    for (let i = 0; i < 20 && !sock; i++) {
+    // Wait for the socket to reach connecting.
+    let attempts = 0;
+
+    while (
+      attempts < 60 &&
+      (
+        !sock ||
+        waConnectionState !== "connecting"
+      )
+    ) {
+      if (botStatus === "Connected") {
+        return res.status(409).json({
+          error:
+            "WhatsApp is already connected."
+        });
+      }
+
+      if (
+        !isStarting &&
+        !sock &&
+        !reconnectTimer
+      ) {
+        await startWhatsApp();
+      }
+
       await delay(500);
+
+      attempts++;
     }
 
-    if (!sock) {
+    if (
+      !sock ||
+      waConnectionState !== "connecting"
+    ) {
       return res.status(503).json({
         error:
-          "WhatsApp connection is not ready. Try again shortly."
+          "WhatsApp connection did not become ready. Check Render logs and try again."
       });
     }
 
-    const cleanNumber =
-      String(phoneNumber).replace(/[^0-9]/g, "");
+    const activeSocket = sock;
+
+    console.log(
+      "WhatsApp connection ready. Requesting pairing code..."
+    );
 
     const code =
-      await sock.requestPairingCode(
+      await activeSocket.requestPairingCode(
         cleanNumber
       );
 
-    res.status(200).json({
-      pairingCode: code,
-      qr: latestQrDataUrl
+    if (sock !== activeSocket) {
+      return res.status(503).json({
+        error:
+          "WhatsApp connection changed. Please try again."
+      });
+    }
+
+    console.log(
+      "Pairing code generated successfully."
+    );
+
+    return res.status(200).json({
+      pairingCode: code
     });
 
   } catch (error) {
-    res.status(500).json({
-      error: error.message
+    console.error(
+      "Pairing code generation failed:",
+      error.message
+    );
+
+    return res.status(500).json({
+      error:
+        error.message ||
+        "Could not generate pairing code."
     });
+
+  } finally {
+    pairingInProgress = false;
   }
 });
 
@@ -870,81 +1109,101 @@ app.post("/pair", async (req, res) => {
 // PREMIUM PAYMENT PREPARATION
 // --------------------------------------------------
 
-app.post("/api/payments/prepare", async (req, res) => {
-  try {
-    if (!supabase) {
-      return res.status(503).json({
-        success: false,
-        message: "Payment service is not configured."
+app.post(
+  "/api/payments/prepare",
+  async (req, res) => {
+    try {
+      if (!supabase) {
+        return res.status(503).json({
+          success: false,
+          message:
+            "Payment service is not configured."
+        });
+      }
+
+      const authHeader =
+        req.headers.authorization || "";
+
+      const token =
+        authHeader.startsWith("Bearer ")
+          ? authHeader.slice(7).trim()
+          : "";
+
+      if (!token) {
+        return res.status(401).json({
+          success: false,
+          message: "Please log in first."
+        });
+      }
+
+      const {
+        data: authData,
+        error: authError
+      } = await supabase.auth.getUser(token);
+
+      if (
+        authError ||
+        !authData?.user
+      ) {
+        console.error(
+          "Payment authentication failed:",
+          authError?.message ||
+          "No user returned"
+        );
+
+        return res.status(401).json({
+          success: false,
+          message:
+            "Login verification failed. Please log out and log in again."
+        });
+      }
+
+      const { data, error } =
+        await supabase
+          .from("payments")
+          .insert({
+            user_id: authData.user.id,
+            plan: "premium",
+            amount: 3000,
+            currency: "TZS",
+            provider: "clickpesa",
+            status: "pending"
+          })
+          .select(
+            "id, status, amount, currency"
+          )
+          .single();
+
+      if (error) {
+        console.error(
+          "Payment database error:",
+          error.message
+        );
+
+        throw error;
+      }
+
+      return res.json({
+        success: true,
+        payment: data,
+        message:
+          "Payment request prepared. Checkout is not yet available."
       });
-    }
 
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : "";
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Please log in first."
-      });
-    }
-
-    const { data: authData, error: authError } =
-      await supabase.auth.getUser(token);
-
-    if (authError || !authData?.user) {
+    } catch (error) {
       console.error(
-        "Payment authentication failed:",
-        authError?.message || "No user returned"
-      );
-
-      return res.status(401).json({
-        success: false,
-        message: "Login verification failed. Please log out and log in again."
-      });
-    }
-
-    const { data, error } = await supabase
-      .from("payments")
-      .insert({
-        user_id: authData.user.id,
-        plan: "premium",
-        amount: 3000,
-        currency: "TZS",
-        provider: "clickpesa",
-        status: "pending"
-      })
-      .select("id, status, amount, currency")
-      .single();
-
-    if (error) {
-      console.error(
-        "Payment database error:",
+        "Payment preparation error:",
         error.message
       );
-      throw error;
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Could not prepare payment."
+      });
     }
-
-    return res.json({
-      success: true,
-      payment: data,
-      message: "Payment request prepared. Checkout is not yet available."
-    });
-
-  } catch (error) {
-    console.error(
-      "Payment preparation error:",
-      error.message
-    );
-
-    return res.status(500).json({
-      success: false,
-      message: "Could not prepare payment."
-    });
   }
-});
+);
 
 // --------------------------------------------------
 // START SERVER
@@ -962,6 +1221,7 @@ app.listen(
       console.error(
         "Supabase environment variables are missing."
       );
+
       return;
     }
 
