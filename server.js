@@ -897,6 +897,61 @@ app.post("/pair", async (req, res) => {
 // START SERVER
 // --------------------------------------------------
 
+app.post("/api/payments/prepare", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : "";
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Please log in first."
+      });
+    }
+
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser(token);
+
+    if (authError || !authData.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Your login session is invalid."
+      });
+    }
+
+    const { data, error } = await supabase
+      .from("payments")
+      .insert({
+        user_id: authData.user.id,
+        plan: "premium",
+        amount: 3000,
+        currency: "TZS",
+        provider: "clickpesa",
+        status: "pending"
+      })
+      .select("id, status, amount, currency")
+      .single();
+
+    if (error) throw error;
+
+    return res.json({
+      success: true,
+      payment: data,
+      message: "Payment request prepared. Checkout is not yet available."
+    });
+
+  } catch (error) {
+    console.error("Payment preparation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not prepare payment."
+    });
+  }
+});
+
 app.listen(
   PORT,
   "0.0.0.0",
