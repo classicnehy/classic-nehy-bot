@@ -210,10 +210,28 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const client = window.supabase.createClient(
-  window.SUPABASE_URL,
-  window.SUPABASE_ANON_KEY
-);
+let client = null;
+
+try {
+  if (!window.supabase ||
+      typeof window.supabase.createClient !== "function") {
+    throw new Error("Supabase library failed to load. Refresh the page.");
+  }
+
+  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
+    throw new Error("Supabase configuration is missing.");
+  }
+
+  client = window.supabase.createClient(
+    window.SUPABASE_URL,
+    window.SUPABASE_ANON_KEY
+  );
+
+} catch (error) {
+  const msg = document.getElementById("message");
+  msg.style.display = "block";
+  msg.textContent = error.message;
+}
 
 const form = document.getElementById("authForm");
 const loginTab = document.getElementById("loginTab");
