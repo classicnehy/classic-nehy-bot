@@ -14,7 +14,6 @@
 <style>
 :root {
   --bg:#080b09;
-  --card:rgba(18,27,21,.88);
   --gold:#e6bd68;
   --gold-light:#ffe5a3;
   --green:#1b7547;
@@ -137,7 +136,6 @@ header {
   color:var(--muted);
   text-decoration:none;
   font-size:13px;
-  transition:.2s;
 }
 
 .home-link:hover {color:var(--gold)}
@@ -151,13 +149,11 @@ header {
   font-size:12px;
   font-weight:700;
   cursor:pointer;
-  transition:.25s;
 }
 
 .logout-btn:hover {
   background:var(--red);
   color:white;
-  transform:translateY(-2px);
 }
 
 main {
@@ -224,6 +220,51 @@ main {
 
 .server-pill strong {color:var(--gold)}
 
+.stats-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  margin-bottom:25px;
+}
+
+.stat-card {
+  padding:22px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(22,32,24,.96),rgba(13,19,15,.96));
+  box-shadow:0 12px 30px rgba(0,0,0,.2);
+  animation:rise .7s ease both;
+  transition:.3s;
+}
+
+.stat-card:hover {
+  transform:translateY(-4px);
+  border-color:rgba(230,189,104,.5);
+}
+
+.stat-icon {
+  font-size:25px;
+  margin-bottom:13px;
+}
+
+.stat-card h3 {
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:9px;
+}
+
+.stat-number {
+  font-size:30px;
+  font-weight:800;
+  color:var(--gold-light);
+}
+
+.stat-card p {
+  margin-top:7px;
+  font-size:11px;
+  color:var(--muted);
+}
+
 .grid {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -238,16 +279,13 @@ main {
   border-radius:19px;
   box-shadow:0 15px 40px rgba(0,0,0,.22);
   backdrop-filter:blur(12px);
-  transition:transform .3s,border-color .3s,box-shadow .3s;
+  transition:.3s;
   animation:rise .8s ease both;
 }
-
-.card:nth-child(2) {animation-delay:.15s}
 
 .card:hover {
   transform:translateY(-5px);
   border-color:rgba(230,189,104,.48);
-  box-shadow:0 18px 45px rgba(0,0,0,.32);
 }
 
 .card-header {
@@ -330,7 +368,6 @@ input:focus,select:focus {
 }
 
 input {font-family:monospace}
-
 select option {background:#101a12;color:white}
 
 .btn-primary {
@@ -367,7 +404,6 @@ select option {background:#101a12;color:white}
   font-size:13px;
   font-weight:700;
   cursor:pointer;
-  transition:.25s;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -441,6 +477,10 @@ footer span {color:var(--gold)}
   .card {padding:22px}
 }
 
+@media(max-width:600px) {
+  .stats-grid {grid-template-columns:1fr;gap:12px}
+}
+
 @media(max-width:380px) {
   .logo {font-size:12px}
   .nav-actions {gap:8px}
@@ -470,6 +510,7 @@ footer span {color:var(--gold)}
     <div class="logo-dot"></div>
     CLASSIC <span>NEHY</span> BOT
   </a>
+
   <div class="nav-actions">
     <a href="index.html" class="home-link">Home</a>
     <button id="logout" class="logout-btn">Log Out</button>
@@ -477,28 +518,63 @@ footer span {color:var(--gold)}
 </header>
 
 <main>
+
   <div class="welcome-banner">
     <div>
       <h1>Welcome back, <span id="username">Loading...</span></h1>
       <p id="email">Fetching account details...</p>
     </div>
+
     <div class="server-pill">
       <span>Backend Server:</span>
       <strong id="backendStatus">Checking...</strong>
     </div>
   </div>
 
+  <!-- LIVE STATISTICS -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon">🤖</div>
+      <h3>BOTS PAIRED</h3>
+      <div class="stat-number" id="botsPaired">—</div>
+      <p>Connected WhatsApp bots</p>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">🖥️</div>
+      <h3>SERVERS</h3>
+      <div class="stat-number" id="serversCount">—</div>
+      <p>Active backend servers</p>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <h3>AVAILABLE SLOTS</h3>
+      <div class="stat-number" id="availableSlots">—</div>
+      <p>Remaining bot capacity</p>
+    </div>
+
+  </div>
+
   <div class="grid">
+
+    <!-- WHATSAPP CONNECTION -->
     <div class="card">
+
       <div class="card-header">
         <h2>🎄 WhatsApp Connection</h2>
+
         <span class="status-badge" id="connectionStatus">
           <span class="pulse"></span>
           <span id="connectionText">Not connected</span>
         </span>
       </div>
 
-      <label for="whatsappNumber">WhatsApp Phone Number (with country code)</label>
+      <label for="whatsappNumber">
+        WhatsApp Phone Number (with country code)
+      </label>
+
       <input
         type="tel"
         id="whatsappNumber"
@@ -518,15 +594,19 @@ footer span {color:var(--gold)}
       <p class="helper-text" id="pairingMessage">
         Waiting for backend connection...
       </p>
+
     </div>
 
+    <!-- BOT SETTINGS -->
     <div class="card">
+
       <div class="card-header">
         <h2>⚙️ Bot Settings</h2>
         <small>☁ Cloud Sync</small>
       </div>
 
       <label for="mode">Operating Mode</label>
+
       <select id="mode">
         <option value="private">Private (Owner & Authorized Only)</option>
         <option value="public">Public (Everyone Allowed)</option>
@@ -539,7 +619,9 @@ footer span {color:var(--gold)}
 
       <button id="save" class="btn-primary">Save Settings</button>
       <p id="message" class="feedback-msg"></p>
+
     </div>
+
   </div>
 </main>
 
@@ -548,12 +630,13 @@ footer span {color:var(--gold)}
 </footer>
 
 <script>
-/* Decorative Christmas effects */
+/* CHRISTMAS EFFECTS */
 (function createChristmasEffects() {
   const layer = document.getElementById("christmas-layer");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (reducedMotion) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
 
   const symbols = ["❄","✧","❅"];
   const flowers = ["🌺","❀","✿"];
@@ -626,6 +709,7 @@ async function start() {
   }
 }
 
+/* SAVE BOT SETTINGS */
 document.getElementById("save").addEventListener("click", async () => {
   if (!currentUser) return;
 
@@ -669,13 +753,28 @@ document.getElementById("save").addEventListener("click", async () => {
   }
 });
 
+/* LOG OUT */
 document.getElementById("logout").addEventListener("click", async () => {
   const { error } = await client.auth.signOut();
+
   if (!error) {
     location.href = "auth.html";
   }
 });
 
+/* UPDATE DASHBOARD STATISTICS */
+function updateStatistics(stats) {
+  document.getElementById("botsPaired").textContent =
+    stats?.botsPaired ?? 0;
+
+  document.getElementById("serversCount").textContent =
+    stats?.servers ?? 0;
+
+  document.getElementById("availableSlots").textContent =
+    stats?.availableSlots ?? 0;
+}
+
+/* CHECK BACKEND */
 async function checkBackend() {
   const status = document.getElementById("backendStatus");
   const connBadge = document.getElementById("connectionStatus");
@@ -685,21 +784,35 @@ async function checkBackend() {
 
   try {
     status.textContent = "Checking...";
-    const response = await fetch(window.BACKEND_URL + "/health");
+
+    const response = await fetch(
+      window.BACKEND_URL + "/health",
+      { cache: "no-store" }
+    );
+
     const data = await response.json();
 
     if (response.ok && data.status === "online") {
       status.textContent = "Online";
       status.style.color = "#35c77a";
+
       generateBtn.disabled = false;
+
+      updateStatistics(data.stats);
 
       if (data.whatsapp === "Connected") {
         connText.textContent = "Connected";
         connBadge.classList.add("connected");
+
         document.getElementById("pairingCode").textContent = "ACTIVE";
-        pairingMsg.textContent = "Your WhatsApp bot is currently active and connected.";
+        pairingMsg.textContent =
+          "Your WhatsApp bot is currently active and connected.";
       } else {
-        pairingMsg.textContent = "Enter your WhatsApp number with country code (e.g. 255712345678) and tap Generate Pairing Code.";
+        connText.textContent = "Not connected";
+        connBadge.classList.remove("connected");
+
+        pairingMsg.textContent =
+          "Enter your WhatsApp number with country code (e.g. 255712345678) and tap Generate Pairing Code.";
       }
     } else {
       status.textContent = "Unavailable";
@@ -711,21 +824,26 @@ async function checkBackend() {
   }
 }
 
+/* GENERATE PAIRING CODE */
 document.getElementById("generateCode").addEventListener("click", async () => {
-  const phoneInput = document.getElementById("whatsappNumber").value.trim().replace(/\D/g, "");
+  const phoneInput = document.getElementById("whatsappNumber")
+    .value.trim().replace(/\D/g, "");
+
   const generateBtn = document.getElementById("generateCode");
   const pairingMsg = document.getElementById("pairingMessage");
   const codeBox = document.getElementById("pairingCode");
   const copyBtn = document.getElementById("copyCode");
 
   if (!phoneInput) {
-    pairingMsg.textContent = "Please enter your WhatsApp phone number with country code first.";
+    pairingMsg.textContent =
+      "Please enter your WhatsApp phone number with country code first.";
     return;
   }
 
   generateBtn.disabled = true;
   pairingMsg.textContent = "Requesting pairing code from WhatsApp...";
   codeBox.textContent = "WAIT...";
+  copyBtn.disabled = true;
 
   try {
     const response = await fetch(window.BACKEND_URL + "/pair", {
@@ -733,15 +851,19 @@ document.getElementById("generateCode").addEventListener("click", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phoneNumber: phoneInput })
     });
+
     const data = await response.json();
 
     if (response.ok && data.pairingCode) {
       codeBox.textContent = data.pairingCode;
       copyBtn.disabled = false;
-      pairingMsg.textContent = "Open WhatsApp > Linked Devices > Link a Device > Link with phone number instead, and enter this code.";
+
+      pairingMsg.textContent =
+        "Open WhatsApp > Linked Devices > Link a Device > Link with phone number instead, and enter this code.";
     } else {
       codeBox.textContent = "FAILED";
-      pairingMsg.textContent = "Error: " + (data.error || "Could not generate pairing code.");
+      pairingMsg.textContent =
+        "Error: " + (data.error || "Could not generate pairing code.");
     }
   } catch (error) {
     codeBox.textContent = "ERROR";
@@ -751,20 +873,31 @@ document.getElementById("generateCode").addEventListener("click", async () => {
   }
 });
 
+/* COPY PAIRING CODE */
 document.getElementById("copyCode").addEventListener("click", async () => {
   const code = document.getElementById("pairingCode").textContent.trim();
   const pairingMsg = document.getElementById("pairingMessage");
+
+  if (!code || code === "XXXX-XXXX" || code === "WAIT..." || code === "ACTIVE") {
+    pairingMsg.textContent = "There is no pairing code to copy.";
+    return;
+  }
 
   try {
     await navigator.clipboard.writeText(code);
     pairingMsg.textContent = "Pairing code copied to clipboard!";
   } catch (error) {
-    pairingMsg.textContent = "Could not copy automatically. Please select and copy the code.";
+    pairingMsg.textContent =
+      "Could not copy automatically. Please select and copy the code.";
   }
 });
 
+/* INITIALIZE */
 start();
 checkBackend();
+
+/* REFRESH STATISTICS AND STATUS */
+setInterval(checkBackend, 30000);
 </script>
 
 </body>
