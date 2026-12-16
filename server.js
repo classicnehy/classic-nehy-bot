@@ -965,10 +965,6 @@ app.post("/api/payments/prepare", async (req, res) => {
       success: false,
       message: "Could not prepare payment."
     });
-  }
-});
-
-    }
 
     const { data: authData, error: authError } =
   await supabase.auth.getUser(token);
