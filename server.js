@@ -848,7 +848,11 @@ app.post("/pair", async (req, res) => {
 // --------------------------------------------------
 // START SERVER
 // --------------------------------------------------
-
+app.get("/google525657d28cde1cea.html", (req, res) => {
+  res.sendFile(
+    path.join(ROOT_DIR, "google525657d28cde1cea.html")
+  );
+});
 app.listen(
   PORT,
   "0.0.0.0",
