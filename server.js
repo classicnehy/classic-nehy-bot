@@ -73,6 +73,36 @@ let reconnectAttempts = 0;
 const botSentIds = new Set();
 
 // --------------------------------------------------
+// STATISTICS
+// --------------------------------------------------
+
+function getStatistics() {
+  const botsPaired =
+    botStatus === "Connected" ? 1 : 0;
+
+  const servers = 1;
+
+  const slotLimit = Math.max(
+    1,
+    Number.parseInt(
+      process.env.BOT_SLOT_LIMIT || "1",
+      10
+    ) || 1
+  );
+
+  const availableSlots = Math.max(
+    0,
+    slotLimit - botsPaired
+  );
+
+  return {
+    botsPaired,
+    servers,
+    availableSlots
+  };
+}
+
+// --------------------------------------------------
 // HELPERS
 // --------------------------------------------------
 
@@ -216,9 +246,6 @@ async function startWhatsApp() {
 
     await syncModeFromDb();
 
-    // Restore credentials and encryption keys
-    // directly from Supabase.
-
     const { state, saveCreds } =
       await useSupabaseAuthState(AUTH_SESSION_ID);
 
@@ -236,8 +263,6 @@ async function startWhatsApp() {
       defaultQueryTimeoutMs: 60000,
       keepAliveIntervalMs: 25000
     });
-
-    // Save updated credentials to Supabase.
 
     sock.ev.on("creds.update", async () => {
       try {
@@ -390,10 +415,12 @@ async function startWhatsApp() {
             "WhatsApp disconnected:",
             statusCode
           );
-console.log(
-  "Disconnect details:",
-  lastDisconnect?.error?.message
-);
+
+          console.log(
+            "Disconnect details:",
+            lastDisconnect?.error?.message
+          );
+
           sock = null;
           latestQrDataUrl = null;
           welcomeSent = false;
@@ -733,31 +760,45 @@ app.get("/", (req, res) => {
     path.join(ROOT_DIR, "index.html")
   );
 });
+
 app.get("/index.html", (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, "index.html"));
+  res.sendFile(
+    path.join(ROOT_DIR, "index.html")
+  );
 });
+
 app.get("/auth.html", (req, res) => {
   res.sendFile(
     path.join(ROOT_DIR, "auth.html")
   );
 });
+
 app.get("/dashboard.html", (req, res) => {
   res.sendFile(
     path.join(ROOT_DIR, "dashboard.html")
   );
 });
+
 app.get("/config.js", (req, res) => {
   res.sendFile(
     path.join(ROOT_DIR, "config.js")
   );
 });
+
 app.get("/app.js", (req, res) => {
   res.sendFile(
     path.join(ROOT_DIR, "app.js")
   );
 });
+
+app.get("/google525657d28cde1cea.html", (req, res) => {
+  res.sendFile(
+    path.join(ROOT_DIR, "google525657d28cde1cea.html")
+  );
+});
+
 // --------------------------------------------------
-// HEALTH CHECK
+// HEALTH CHECK + DASHBOARD STATISTICS
 // --------------------------------------------------
 
 app.get("/health", (req, res) => {
@@ -767,7 +808,10 @@ app.get("/health", (req, res) => {
     whatsapp: botStatus,
     mode: botState.mode,
     uptime: Math.floor(process.uptime()),
-    supabaseConfigured: Boolean(supabase)
+    supabaseConfigured: Boolean(supabase),
+
+    // Dashboard statistics
+    stats: getStatistics()
   });
 });
 
@@ -818,8 +862,6 @@ app.post("/pair", async (req, res) => {
       await startWhatsApp();
     }
 
-    // Wait for socket initialization.
-
     for (let i = 0; i < 20 && !sock; i++) {
       await delay(500);
     }
@@ -854,11 +896,7 @@ app.post("/pair", async (req, res) => {
 // --------------------------------------------------
 // START SERVER
 // --------------------------------------------------
-app.get("/google525657d28cde1cea.html", (req, res) => {
-  res.sendFile(
-    path.join(ROOT_DIR, "google525657d28cde1cea.html")
-  );
-});
+
 app.listen(
   PORT,
   "0.0.0.0",
@@ -874,10 +912,6 @@ app.listen(
 
       return;
     }
-
-    // Start using the Supabase authentication store.
-    // If no session exists, WhatsApp can generate a
-    // new QR code or pairing code.
 
     await startWhatsApp();
   }
