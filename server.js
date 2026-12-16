@@ -45,7 +45,6 @@ const PORT = process.env.PORT || 3000;
 // --------------------------------------------------
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
-
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
@@ -55,7 +54,6 @@ const supabase =
     : null;
 
 const AUTH_SESSION_ID = "classic-nehy-main";
-
 const logger = pino({ level: "silent" });
 
 // --------------------------------------------------
@@ -279,9 +277,7 @@ async function startWhatsApp() {
       }
     });
 
-    // ------------------------------------------------
     // ANTI-CALL
-    // ------------------------------------------------
 
     sock.ev.on("call", async calls => {
       if (!botState.anticall) return;
@@ -303,9 +299,7 @@ async function startWhatsApp() {
       }
     });
 
-    // ------------------------------------------------
     // GROUP WELCOME AND GOODBYE
-    // ------------------------------------------------
 
     sock.ev.on(
       "group-participants.update",
@@ -340,9 +334,7 @@ async function startWhatsApp() {
       }
     );
 
-    // ------------------------------------------------
     // CONNECTION EVENTS
-    // ------------------------------------------------
 
     sock.ev.on(
       "connection.update",
@@ -351,7 +343,6 @@ async function startWhatsApp() {
         lastDisconnect,
         qr
       }) => {
-
         if (qr) {
           try {
             latestQrDataUrl =
@@ -440,9 +431,7 @@ async function startWhatsApp() {
       }
     );
 
-    // ------------------------------------------------
     // INCOMING MESSAGES
-    // ------------------------------------------------
 
     sock.ev.on(
       "messages.upsert",
@@ -459,9 +448,7 @@ async function startWhatsApp() {
 
             const chatJid = msg.key.remoteJid;
 
-            // ----------------------------------------
             // STATUS VIEW AND REACTION
-            // ----------------------------------------
 
             if (chatJid === "status@broadcast") {
               const posterJid =
@@ -509,9 +496,7 @@ async function startWhatsApp() {
               continue;
             }
 
-            // ----------------------------------------
             // ANTI-DELETE
-            // ----------------------------------------
 
             if (
               msg.message.protocolMessage?.type === 0 &&
@@ -539,9 +524,7 @@ async function startWhatsApp() {
               continue;
             }
 
-            // ----------------------------------------
             // MESSAGE TEXT
-            // ----------------------------------------
 
             const text = (
               msg.message.conversation ||
@@ -578,9 +561,7 @@ async function startWhatsApp() {
               }
             }
 
-            // ----------------------------------------
             // AUTO REACT
-            // ----------------------------------------
 
             if (botState.autoreact && !isOwner) {
               const emojis = [
@@ -605,9 +586,7 @@ async function startWhatsApp() {
               );
             }
 
-            // ----------------------------------------
             // ANTI-LINK
-            // ----------------------------------------
 
             if (
               chatJid.endsWith("@g.us") &&
@@ -634,9 +613,7 @@ async function startWhatsApp() {
               continue;
             }
 
-            // ----------------------------------------
             // COMMAND HANDLER
-            // ----------------------------------------
 
             if (text.startsWith(botState.prefix)) {
               if (
@@ -687,9 +664,7 @@ async function startWhatsApp() {
               continue;
             }
 
-            // ----------------------------------------
             // AI AUTO CHATBOT
-            // ----------------------------------------
 
             if (
               botState.chatbot &&
@@ -809,8 +784,6 @@ app.get("/health", (req, res) => {
     mode: botState.mode,
     uptime: Math.floor(process.uptime()),
     supabaseConfigured: Boolean(supabase),
-
-    // Dashboard statistics
     stats: getStatistics()
   });
 });
@@ -894,9 +867,8 @@ app.post("/pair", async (req, res) => {
 });
 
 // --------------------------------------------------
-// START SERVER
+// PREMIUM PAYMENT PREPARATION
 // --------------------------------------------------
-
 
 app.post("/api/payments/prepare", async (req, res) => {
   try {
@@ -948,7 +920,10 @@ app.post("/api/payments/prepare", async (req, res) => {
       .single();
 
     if (error) {
-      console.error("Payment database error:", error.message);
+      console.error(
+        "Payment database error:",
+        error.message
+      );
       throw error;
     }
 
@@ -959,56 +934,10 @@ app.post("/api/payments/prepare", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Payment preparation error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Could not prepare payment."
-    });
-
-    const { data: authData, error: authError } =
-  await supabase.auth.getUser(token);
-
-if (authError) {
-  console.error("Supabase token verification:", authError.message);
-}
-
-if (authError || !authData?.user) {
-  return res.status(401).json({
-    success: false,
-    message: "Login verification failed. Please log out and log in again."
-  });
-}
-    if (authError || !authData.user) {
-      return res.status(401).json({
-        success: false,
-        message: "Your login session is invalid."
-      });
-    }
-
-    const { data, error } = await supabase
-      .from("payments")
-      .insert({
-        user_id: authData.user.id,
-        plan: "premium",
-        amount: 3000,
-        currency: "TZS",
-        provider: "clickpesa",
-        status: "pending"
-      })
-      .select("id, status, amount, currency")
-      .single();
-
-    if (error) throw error;
-
-    return res.json({
-      success: true,
-      payment: data,
-      message: "Payment request prepared. Checkout is not yet available."
-    });
-
-  } catch (error) {
-    console.error("Payment preparation error:", error);
+    console.error(
+      "Payment preparation error:",
+      error.message
+    );
 
     return res.status(500).json({
       success: false,
@@ -1016,6 +945,10 @@ if (authError || !authData?.user) {
     });
   }
 });
+
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
 
 app.listen(
   PORT,
@@ -1029,7 +962,6 @@ app.listen(
       console.error(
         "Supabase environment variables are missing."
       );
-
       return;
     }
 
