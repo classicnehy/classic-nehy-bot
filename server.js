@@ -12,12 +12,7 @@ import { useSupabaseAuthState } from "./supabaseAuth.js";
 
 const makeWASocket = baileys.default || baileys.makeWASocket;
 
-const {
-  DisconnectReason,
-  useMultiFileAuthState,
-  Browsers,
-  fetchLatestBaileysVersion
-} = baileys;
+const { DisconnectReason, Browsers, fetchLatestBaileysVersion } = baileys;
 
 const app = express();
 
