@@ -390,7 +390,10 @@ async function startWhatsApp() {
             "WhatsApp disconnected:",
             statusCode
           );
-
+console.log(
+  "Disconnect details:",
+  lastDisconnect?.error?.message
+);
           sock = null;
           latestQrDataUrl = null;
           welcomeSent = false;
