@@ -475,6 +475,143 @@ select option {
   line-height:1.6;
 }
 
+/* SUBSCRIPTION SECTION */
+.subscription-section {
+  margin:0 0 25px;
+  padding:27px;
+  border:1px solid var(--border);
+  border-radius:19px;
+  background:linear-gradient(145deg,rgba(22,32,24,.96),rgba(13,19,15,.96));
+  box-shadow:0 15px 40px rgba(0,0,0,.2);
+  animation:rise .8s ease both;
+}
+
+.subscription-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:9px;
+}
+
+.subscription-heading h2 {
+  font-family:"Playfair Display",serif;
+  font-size:22px;
+  color:var(--gold-light);
+}
+
+.subscription-intro {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+  margin-bottom:22px;
+}
+
+.plan-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:17px;
+}
+
+.plan-card {
+  min-width:0;
+  padding:23px;
+  border:1px solid rgba(230,189,104,.18);
+  border-radius:15px;
+  background:rgba(0,0,0,.2);
+  transition:.3s;
+}
+
+.plan-card:hover {
+  transform:translateY(-4px);
+  border-color:rgba(230,189,104,.5);
+}
+
+.plan-card.premium {
+  border-color:rgba(53,199,122,.4);
+  background:linear-gradient(145deg,rgba(27,117,71,.2),rgba(0,0,0,.22));
+}
+
+.plan-card h3 {
+  color:var(--gold-light);
+  font-size:15px;
+  margin-bottom:13px;
+}
+
+.plan-price {
+  font-size:29px;
+  font-weight:800;
+  color:white;
+  margin-bottom:14px;
+}
+
+.plan-price small {
+  font-size:11px;
+  font-weight:500;
+  color:var(--muted);
+}
+
+.plan-features {
+  color:#c4c9be;
+  font-size:12px;
+  line-height:2;
+  list-style:none;
+}
+
+.plan-status {
+  display:inline-block;
+  margin-top:15px;
+  padding:7px 11px;
+  border-radius:30px;
+  background:rgba(230,189,104,.1);
+  border:1px solid rgba(230,189,104,.2);
+  color:var(--gold-light);
+  font-size:10px;
+  font-weight:800;
+}
+
+.plan-status.premium-status {
+  background:rgba(53,199,122,.12);
+  border-color:rgba(53,199,122,.3);
+  color:var(--green-light);
+}
+
+.plan-expiry {
+  margin-top:12px;
+  font-size:11px;
+  line-height:1.6;
+  color:var(--muted);
+  overflow-wrap:anywhere;
+}
+
+.plan-button {
+  width:100%;
+  margin-top:17px;
+  padding:12px;
+  border:1px solid rgba(230,189,104,.35);
+  border-radius:9px;
+  background:rgba(230,189,104,.1);
+  color:var(--gold-light);
+  font-size:12px;
+  font-weight:800;
+  cursor:not-allowed;
+  opacity:.7;
+}
+
+.plan-card.premium .plan-button {
+  border-color:rgba(53,199,122,.4);
+  background:rgba(27,117,71,.2);
+  color:#7be3a7;
+}
+
+#subscriptionMessage {
+  margin-top:17px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+
 /* SOCIAL MEDIA FOOTER */
 .social-section {
   position:relative;
@@ -577,9 +714,9 @@ footer span {color:var(--gold);}
   .grid {grid-template-columns:1fr;gap:17px;}
   .welcome-banner {padding:22px;}
   .card {padding:22px;}
+  .subscription-section {padding:20px;}
 }
 
-/* KEEP ALL THREE STATISTICS SIDE BY SIDE ON PHONES */
 @media(max-width:600px) {
   .stats-grid {
     display:grid !important;
@@ -604,6 +741,10 @@ footer span {color:var(--gold);}
     font-size:clamp(8px,2.1vw,10px);
     line-height:1.4;
     overflow-wrap:anywhere;
+  }
+
+  .plan-grid {
+    grid-template-columns:1fr;
   }
 }
 
@@ -684,6 +825,78 @@ footer span {color:var(--gold);}
     </div>
   </div>
 
+  <!-- SUBSCRIPTION PLANS -->
+  <section class="subscription-section">
+
+    <div class="subscription-heading">
+      <h2>👑 Subscription & Plans</h2>
+      <span class="status-badge">Membership</span>
+    </div>
+
+    <p class="subscription-intro">
+      Choose your membership plan and manage your
+      CLASSIC NEHY BOT subscription.
+    </p>
+
+    <div class="plan-grid">
+
+      <div class="plan-card">
+        <h3>FREE PLAN</h3>
+
+        <div class="plan-price">TSh 0</div>
+
+        <ul class="plan-features">
+          <li>✓ Basic account access</li>
+          <li>✓ Dashboard access</li>
+          <li>✓ Standard bot settings</li>
+          <li>✓ Free membership</li>
+        </ul>
+
+        <span class="plan-status" id="freeStatus">
+          FREE PLAN
+        </span>
+
+        <button class="plan-button" disabled>
+          Free Plan
+        </button>
+      </div>
+
+      <div class="plan-card premium">
+        <h3>PREMIUM PLAN 👑</h3>
+
+        <div class="plan-price">
+          TSh 3,000
+          <small>/ month</small>
+        </div>
+
+        <ul class="plan-features">
+          <li>✓ Premium membership</li>
+          <li>✓ Premium account status</li>
+          <li>✓ Future premium features</li>
+          <li>✓ Monthly subscription</li>
+        </ul>
+
+        <span class="plan-status premium-status" id="premiumStatus">
+          UPGRADE AVAILABLE
+        </span>
+
+        <p class="plan-expiry" id="subscriptionExpiry">
+          No active Premium subscription.
+        </p>
+
+        <button class="plan-button" id="upgradeButton" disabled>
+          Payments Coming Soon
+        </button>
+      </div>
+
+    </div>
+
+    <p id="subscriptionMessage">
+      Loading subscription information...
+    </p>
+
+  </section>
+
   <div class="grid">
 
     <div class="card">
@@ -753,14 +966,12 @@ footer span {color:var(--gold);}
   <div class="social-links">
 
     <div class="social-item">
-      <a
-        class="social-link facebook"
+      <a class="social-link facebook"
         href="https://www.facebook.com/share/1CVF6QW1qX/"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Visit our Facebook page"
-        title="Facebook"
-      >
+        title="Facebook">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/>
         </svg>
@@ -769,14 +980,12 @@ footer span {color:var(--gold);}
     </div>
 
     <div class="social-item">
-      <a
-        class="social-link tiktok"
+      <a class="social-link tiktok"
         href="https://www.tiktok.com/@classic_nehy45?_r=1&_t=ZS-9CHAMGhmazE"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Visit our TikTok page"
-        title="TikTok"
-      >
+        title="TikTok">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19.6 7.1a5.8 5.8 0 0 1-3.5-1.2v8.2a6.2 6.2 0 1 1-5.4-6.1v3.4a2.8 2.8 0 1 0 2 2.7V2h3.4c.2 2 1.6 3.6 3.5 3.9v1.2z"/>
         </svg>
@@ -785,14 +994,12 @@ footer span {color:var(--gold);}
     </div>
 
     <div class="social-item">
-      <a
-        class="social-link instagram"
+      <a class="social-link instagram"
         href="https://www.instagram.com/classic_nehy45?bqrl=aXZxcW5oaTV2YzFy"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Visit our Instagram page"
-        title="Instagram"
-      >
+        title="Instagram">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/>
         </svg>
@@ -801,14 +1008,12 @@ footer span {color:var(--gold);}
     </div>
 
     <div class="social-item">
-      <a
-        class="social-link whatsapp"
+      <a class="social-link whatsapp"
         href="https://wa.me/255762559055?s=t"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
-        title="WhatsApp"
-      >
+        title="WhatsApp">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.7L.5 23l5.5-1.4A11.8 11.8 0 0 0 20.5 3.5zM12 21a9 9 0 0 1-4.6-1.3l-.3-.2-3.3.9.9-3.2-.2-.3A9 9 0 1 1 12 21zm5-6.7c-.3-.1-1.6-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.9 1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.6-1.5-.9-2-.2-.5-.5-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 2.6 1 2.6.7 3.1.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.3z"/>
         </svg>
@@ -869,6 +1074,90 @@ const client = window.supabase.createClient(
 
 let currentUser = null;
 
+/* LOAD SUBSCRIPTION */
+async function loadSubscription() {
+  const message = document.getElementById("subscriptionMessage");
+  const freeStatus = document.getElementById("freeStatus");
+  const premiumStatus = document.getElementById("premiumStatus");
+  const expiry = document.getElementById("subscriptionExpiry");
+  const upgradeButton = document.getElementById("upgradeButton");
+
+  message.textContent = "Loading subscription information...";
+
+  try {
+    const { data, error } = await client
+      .from("subscriptions")
+      .select("plan,status,started_at,expires_at")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      message.textContent =
+        "No subscription record found. Please contact support.";
+
+      freeStatus.textContent = "NOT SET UP";
+      premiumStatus.textContent = "UNAVAILABLE";
+      return;
+    }
+
+    let plan = data.plan;
+    let status = data.status;
+
+    const expired =
+      plan === "premium" &&
+      data.expires_at &&
+      new Date(data.expires_at).getTime() <= Date.now();
+
+    if (expired) {
+      plan = "free";
+      status = "expired";
+    }
+
+    if (plan === "premium" && status === "active") {
+      freeStatus.textContent = "PREVIOUS PLAN";
+
+      premiumStatus.textContent = "PREMIUM ACTIVE";
+      premiumStatus.classList.add("premium-status");
+
+      expiry.textContent = data.expires_at
+        ? "Expires: " + new Date(data.expires_at).toLocaleDateString()
+        : "Active subscription";
+
+      upgradeButton.textContent = "Premium Activated";
+
+      message.textContent =
+        "Your Premium membership is active. Thank you for subscribing.";
+
+    } else {
+      freeStatus.textContent = "CURRENT PLAN";
+
+      premiumStatus.textContent =
+        status === "expired" ? "EXPIRED" : "UPGRADE AVAILABLE";
+
+      premiumStatus.classList.remove("premium-status");
+
+      expiry.textContent =
+        status === "expired"
+          ? "Your previous Premium subscription has expired."
+          : "You are currently using the Free plan.";
+
+      upgradeButton.textContent = "Payments Coming Soon";
+
+      message.textContent =
+        "You are currently on the Free plan. Premium costs TSh 3,000 per month. Payment integration is coming soon.";
+    }
+
+  } catch (error) {
+    console.error("Subscription error:", error);
+
+    message.textContent =
+      "Subscription loading failed: " + error.message;
+  }
+}
+
+/* START DASHBOARD */
 async function start() {
   const { data, error } = await client.auth.getSession();
 
@@ -885,6 +1174,10 @@ async function start() {
   document.getElementById("email").textContent =
     currentUser.email || "";
 
+  // Load the user's subscription.
+  await loadSubscription();
+
+  // Load the user's bot settings.
   const { data: settings, error: loadError } = await client
     .from("bot_settings")
     .select("mode")
@@ -999,6 +1292,8 @@ async function checkBackend() {
         connBadge.classList.add("connected");
 
         document.getElementById("pairingCode").textContent = "ACTIVE";
+        document.getElementById("copyCode").disabled = true;
+
         pairingMsg.textContent =
           "Your WhatsApp bot is currently active and connected.";
       } else {
@@ -1011,10 +1306,12 @@ async function checkBackend() {
     } else {
       status.textContent = "Unavailable";
       status.style.color = "#ef6464";
+      generateBtn.disabled = true;
     }
   } catch (error) {
     status.textContent = "Waking up (refresh in 30s)";
     status.style.color = "#e6bd68";
+    generateBtn.disabled = true;
   }
 }
 
