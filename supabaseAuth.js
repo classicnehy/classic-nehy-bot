@@ -5,30 +5,26 @@ import {
   proto
 } from "@whiskeysockets/baileys";
 
-import {
-  createClient
-} from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl =
-  process.env.SUPABASE_URL;
+const supabaseUrl = process.env.SUPABASE_URL;
 
 const supabaseKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
-  throw new Error(
-    "Missing Supabase environment variables"
-  );
+  throw new Error("Missing Supabase environment variables.");
 }
 
-const supabase = createClient(
-  supabaseUrl,
-  supabaseKey
-);
+const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+});
 
 export async function useSupabaseAuthState(sessionId) {
-
   const writeData = async (key, value) => {
     const serialized = JSON.parse(
       JSON.stringify(value, BufferJSON.replacer)
@@ -42,9 +38,7 @@ export async function useSupabaseAuthState(sessionId) {
           key,
           value: serialized
         },
-        {
-          onConflict: "session_id,key"
-        }
+        { onConflict: "session_id,key" }
       );
 
     if (error) throw error;
@@ -59,7 +53,6 @@ export async function useSupabaseAuthState(sessionId) {
       .maybeSingle();
 
     if (error) throw error;
-
     if (!data) return null;
 
     return JSON.parse(
@@ -78,9 +71,7 @@ export async function useSupabaseAuthState(sessionId) {
     if (error) throw error;
   };
 
-  const creds =
-    (await readData("creds")) ||
-    initAuthCreds();
+  const creds = (await readData("creds")) || initAuthCreds();
 
   const keys = {
     get: async (type, ids) => {
@@ -88,23 +79,14 @@ export async function useSupabaseAuthState(sessionId) {
 
       await Promise.all(
         ids.map(async (id) => {
-          let value = await readData(
-            `${type}-${id}`
-          );
+          let value = await readData(`${type}-${id}`);
 
-          if (
-            type === "app-state-sync-key" &&
-            value
-          ) {
+          if (type === "app-state-sync-key" && value) {
             value =
-              proto.Message.AppStateSyncKeyData.fromObject(
-                value
-              );
+              proto.Message.AppStateSyncKeyData.fromObject(value);
           }
 
-          if (value) {
-            result[id] = value;
-          }
+          if (value) result[id] = value;
         })
       );
 
@@ -117,13 +99,10 @@ export async function useSupabaseAuthState(sessionId) {
       for (const category in data) {
         for (const id in data[category]) {
           const value = data[category][id];
-
           const key = `${category}-${id}`;
 
           tasks.push(
-            value
-              ? writeData(key, value)
-              : removeData(key)
+            value ? writeData(key, value) : removeData(key)
           );
         }
       }
@@ -133,30 +112,18 @@ export async function useSupabaseAuthState(sessionId) {
   };
 
   return {
-    state: {
-      creds,
-      keys
-    },
-
-    saveCreds: async () => {
-      await writeData("creds", creds);
-    }
+    state: { creds, keys },
+    saveCreds: async () => writeData("creds", creds)
   };
 }
 
-// Clear only the requested WhatsApp authentication session.
 export async function clearSupabaseAuthState(sessionId) {
-
   const { error } = await supabase
     .from("baileys_auth")
     .delete()
     .eq("session_id", sessionId);
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
-  console.log(
-    `WhatsApp authentication session ${sessionId} cleared.`
-  );
+  console.log(`WhatsApp session ${sessionId} cleared.`);
 }
