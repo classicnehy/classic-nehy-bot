@@ -1,65 +1,114 @@
-const { initAuthCreds, BufferJSON } = require('@whiskeysockets/baileys');
-const { createClient } = require('@supabase/supabase-js');
 
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
+import {
+  initAuthCreds,
+  BufferJSON,
+  proto
+} from '@whiskeysockets/baileys';
 
-async function useSupabaseAuthState(sessionId) {
-  const writeData = async (key, data) => {
-    const serialized = JSON.parse(JSON.stringify(data, BufferJSON.replacer));
-    await supabase.from('baileys_auth').upsert({
-      session_id: sessionId,
-      key,
-      value: serialized,
-    });
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.SUPABASE_URL;
+
+const supabaseKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('Missing Supabase environment variables');
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+export async function useSupabaseAuthState(sessionId) {
+  const writeData = async (key, value) => {
+    const serialized = JSON.parse(
+      JSON.stringify(value, BufferJSON.replacer)
+    );
+
+    const { error } = await supabase
+      .from('baileys_auth')
+      .upsert(
+        {
+          session_id: sessionId,
+          key,
+          value: serialized
+        },
+        { onConflict: 'session_id,key' }
+      );
+
+    if (error) throw error;
   };
 
   const readData = async (key) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('baileys_auth')
       .select('value')
       .eq('session_id', sessionId)
       .eq('key', key)
-      .single();
+      .maybeSingle();
+
+    if (error) throw error;
     if (!data) return null;
-    return JSON.parse(JSON.stringify(data.value), BufferJSON.reviver);
+
+    return JSON.parse(
+      JSON.stringify(data.value),
+      BufferJSON.reviver
+    );
   };
 
   const removeData = async (key) => {
-    await supabase
+    const { error } = await supabase
       .from('baileys_auth')
       .delete()
       .eq('session_id', sessionId)
       .eq('key', key);
+
+    if (error) throw error;
   };
 
   const creds = (await readData('creds')) || initAuthCreds();
 
-  return {
-    state: {
-      creds,
-      keys: {
-        get: async (type, ids) => {
-          const data = {};
-          for (const id of ids) {
-            const val = await readData(`${type}-${id}`);
-            if (val) data[id] = val;
+  const keys = {
+    get: async (type, ids) => {
+      const result = {};
+
+      await Promise.all(
+        ids.map(async (id) => {
+          let value = await readData(`${type}-${id}`);
+
+          if (type === 'app-state-sync-key' && value) {
+            value = proto.Message.AppStateSyncKeyData.fromObject(value);
           }
-          return data;
-        },
-        set: async (data) => {
-          for (const category in data) {
-            for (const id in data[category]) {
-              const value = data[category][id];
-              const key = `${category}-${id}`;
-              if (value) await writeData(key, value);
-              else await removeData(key);
-            }
-          }
-        },
-      },
+
+          if (value) result[id] = value;
+        })
+      );
+
+      return result;
     },
-    saveCreds: () => writeData('creds', creds),
+
+    set: async (data) => {
+      const tasks = [];
+
+      for (const category in data) {
+        for (const id in data[category]) {
+          const value = data[category][id];
+          const key = `${category}-${id}`;
+
+          tasks.push(
+            value
+              ? writeData(key, value)
+              : removeData(key)
+          );
+        }
+      }
+
+      await Promise.all(tasks);
+    }
+  };
+
+  return {
+    state: { creds, keys },
+    saveCreds: async () => writeData('creds', creds)
   };
 }
-
-module.exports = { useSupabaseAuthState };
