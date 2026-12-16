@@ -733,7 +733,9 @@ app.get("/", (req, res) => {
     path.join(ROOT_DIR, "index.html")
   );
 });
-
+app.get("/index.html", (req, res) => {
+  res.sendFile(path.join(ROOT_DIR, "index.html"));
+});
 app.get("/auth.html", (req, res) => {
   res.sendFile(
     path.join(ROOT_DIR, "auth.html")
