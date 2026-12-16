@@ -6,11 +6,6 @@ import {
 } from "@whiskeysockets/baileys";
 
 import { createClient } from "@supabase/supabase-js";
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes
-} from "crypto";
 
 const supabaseUrl = process.env.SUPABASE_URL;
 
@@ -18,68 +13,17 @@ const supabaseKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_KEY;
 
-const encryptionKey = Buffer.from(
-  process.env.SESSION_ENCRYPTION_KEY || "",
-  "base64"
-);
-
 if (!supabaseUrl || !supabaseKey) {
   throw new Error("Missing Supabase environment variables");
 }
 
-if (encryptionKey.length !== 32) {
-  throw new Error(
-    "SESSION_ENCRYPTION_KEY must be a valid 32-byte base64 key"
-  );
-}
-
-const supabase = createClient(supabaseUrl, supabaseKey);
-
-function encrypt(value) {
-  const iv = randomBytes(12);
-
-  const cipher = createCipheriv(
-    "aes-256-gcm",
-    encryptionKey,
-    iv
-  );
-
-  const encrypted = Buffer.concat([
-    cipher.update(JSON.stringify(value), "utf8"),
-    cipher.final()
-  ]);
-
-  return {
-    __encrypted: true,
-    iv: iv.toString("base64"),
-    tag: cipher.getAuthTag().toString("base64"),
-    data: encrypted.toString("base64")
-  };
-}
-
-function decrypt(value) {
-  if (!value?.__encrypted) {
-    // Supports existing credentials stored before encryption.
-    return value;
-  }
-
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    encryptionKey,
-    Buffer.from(value.iv, "base64")
-  );
-
-  decipher.setAuthTag(Buffer.from(value.tag, "base64"));
-
-  const decrypted = Buffer.concat([
-    decipher.update(Buffer.from(value.data, "base64")),
-    decipher.final()
-  ]);
-
-  return JSON.parse(decrypted.toString("utf8"));
-}
+const supabase = createClient(
+  supabaseUrl,
+  supabaseKey
+);
 
 export async function useSupabaseAuthState(sessionId) {
+
   const writeData = async (key, value) => {
     const serialized = JSON.parse(
       JSON.stringify(value, BufferJSON.replacer)
@@ -91,7 +35,7 @@ export async function useSupabaseAuthState(sessionId) {
         {
           session_id: sessionId,
           key,
-          value: encrypt(serialized)
+          value: serialized
         },
         { onConflict: "session_id,key" }
       );
@@ -108,12 +52,11 @@ export async function useSupabaseAuthState(sessionId) {
       .maybeSingle();
 
     if (error) throw error;
+
     if (!data) return null;
 
-    const decrypted = decrypt(data.value);
-
     return JSON.parse(
-      JSON.stringify(decrypted),
+      JSON.stringify(data.value),
       BufferJSON.reviver
     );
   };
@@ -128,7 +71,8 @@ export async function useSupabaseAuthState(sessionId) {
     if (error) throw error;
   };
 
-  const creds = (await readData("creds")) || initAuthCreds();
+  const creds =
+    (await readData("creds")) || initAuthCreds();
 
   const keys = {
     get: async (type, ids) => {
