@@ -4,6 +4,8 @@ import cors from "cors";
 import pino from "pino";
 import QRCode from "qrcode";
 import path from "path";
+import { fileURLToPath } from "url";
+
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
 
@@ -18,875 +20,816 @@ import {
   clearSupabaseAuthState
 } from "./supabaseAuth.js";
 
-const makeWASocket =
-  baileys.default || baileys.makeWASocket;
-
 const {
+  default: makeWASocket,
   DisconnectReason,
-  Browsers,
   fetchLatestBaileysVersion
 } = baileys;
 
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: "1mb" }));
+// --------------------------------------------------
+// CONFIGURATION
+// --------------------------------------------------
 
+const app = express();
 const PORT = process.env.PORT || 3000;
-const ROOT_DIR = process.cwd();
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_KEY =
+const SUPABASE_SERVICE_ROLE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error("Missing Supabase environment variables.");
 }
 
 const supabase = createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_SERVICE_ROLE_KEY,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  }
 );
 
-const logger = pino({ level: "silent" });
+const logger = pino({
+  level: process.env.LOG_LEVEL || "info"
+});
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// --------------------------------------------------
+// MIDDLEWARE
+// --------------------------------------------------
+
+app.use(cors({
+  origin: true,
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization"
+  ]
+}));
+
+app.use(express.json({ limit: "2mb" }));
+
+app.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+// --------------------------------------------------
+// MULTI-USER SESSION STORAGE
+// --------------------------------------------------
 
 const sessions = new Map();
 
-const SLOT_LIMIT = Math.max(
-  1,
-  Number.parseInt(process.env.BOT_SLOT_LIMIT || "5", 10) || 5
-);
-
-const delay = ms =>
-  new Promise(resolve => setTimeout(resolve, ms));
-
-function getSessionId(userId) {
-  return `user-${userId}`;
-}
-
-function createSession(userId) {
+function createInstance(userId) {
   return {
     userId,
-    sessionId: getSessionId(userId),
     sock: null,
     state: createBotState(),
-    status: "Not connected",
-    connection: "close",
-    registered: false,
-    qr: null,
+    connected: false,
+    connecting: false,
     pairing: false,
-    starting: false,
+    pairingCode: null,
+    qr: null,
+    ownerJid: null,
     reconnectTimer: null,
-    reconnectAttempts: 0,
-    welcomeSent: false,
-    botSentIds: new Set(),
-    generation: 0
+    lastError: null,
+    manuallyDisconnected: false
   };
 }
 
-function getOrCreateSession(userId) {
+function getInstance(userId) {
   if (!sessions.has(userId)) {
-    sessions.set(userId, createSession(userId));
+    sessions.set(userId, createInstance(userId));
   }
 
   return sessions.get(userId);
 }
 
+function sessionId(userId) {
+  return `unilink-${userId}`;
+}
+
+// --------------------------------------------------
+// SUPABASE AUTHENTICATION
+// --------------------------------------------------
+
 async function authenticate(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ")
-      ? header.slice(7).trim()
-      : "";
 
-    if (!token) {
+    if (!header.startsWith("Bearer ")) {
       return res.status(401).json({
         error: "Authentication required."
       });
     }
 
-    const { data, error } =
-      await supabase.auth.getUser(token);
+    const token = header.slice(7).trim();
+
+    if (!token) {
+      return res.status(401).json({
+        error: "Missing access token."
+      });
+    }
+
+    const {
+      data,
+      error
+    } = await supabase.auth.getUser(token);
 
     if (error || !data?.user?.id) {
       return res.status(401).json({
-        error: "Your login session is invalid. Please log in again."
+        error: "Invalid or expired login session."
       });
     }
 
     req.user = data.user;
-    req.botSession = getOrCreateSession(data.user.id);
-
     next();
-  } catch (error) {
-    console.error("Authentication error:", error.message);
 
-    return res.status(401).json({
-      error: "Authentication failed."
+  } catch (error) {
+    logger.error(error, "Authentication error");
+
+    return res.status(500).json({
+      error: "Authentication service unavailable."
     });
   }
 }
 
-async function getUserSettings(userId) {
+// --------------------------------------------------
+// SETTINGS
+// --------------------------------------------------
+
+async function loadSettings(instance) {
   const { data, error } = await supabase
     .from("bot_settings")
     .select("*")
-    .eq("user_id", userId)
+    .eq("user_id", instance.userId)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    logger.error(error, "Settings load failed");
+    return;
+  }
 
-  return data;
-}
+  if (!data) return;
 
-async function saveUserSettings(userId, values) {
-  const { error } = await supabase
-    .from("bot_settings")
-    .upsert(
-      {
-        user_id: userId,
-        ...values
-      },
-      { onConflict: "user_id" }
-    );
+  if (data.mode) {
+    instance.state.mode = data.mode;
+  }
 
-  if (error) throw error;
-}
+  if (data.prefix) {
+    instance.state.prefix = data.prefix;
+  }
 
-async function syncSettings(session) {
-  const settings = await getUserSettings(session.userId);
-
-  if (!settings) return;
-
-  const state = session.state;
-
-  for (const key of [
-    "mode",
-    "prefix",
+  const settings = [
+    "autoviewstatus",
+    "autoreactstatus",
+    "autotyping",
+    "autorecording",
+    "autoreact",
     "anticall",
     "antidelete",
-    "antilink",
-    "welcome",
-    "goodbye"
-  ]) {
-    if (settings[key] !== undefined && settings[key] !== null) {
-      if (key === "antilink") {
-        state.antilinkEnabled = Boolean(settings[key]);
-      } else if (key === "welcome") {
-        state.welcomeEnabled = Boolean(settings[key]);
-      } else if (key === "goodbye") {
-        state.goodbyeEnabled = Boolean(settings[key]);
-      } else {
-        state[key] = settings[key];
-      }
+    "chatbot"
+  ];
+
+  for (const key of settings) {
+    if (typeof data[key] === "boolean") {
+      instance.state[key] = data[key];
     }
   }
 }
 
-async function sendBotMessage(session, jid, content, options = {}) {
-  if (!session.sock || session.status !== "Connected") {
-    throw new Error("WhatsApp is not connected.");
+async function saveSettings(instance) {
+  const state = instance.state;
+
+  const settings = {
+    user_id: instance.userId,
+    mode: state.mode,
+    prefix: state.prefix,
+    autoviewstatus: state.autoviewstatus,
+    autoreactstatus: state.autoreactstatus,
+    autotyping: state.autotyping,
+    autorecording: state.autorecording,
+    autoreact: state.autoreact,
+    anticall: state.anticall,
+    antidelete: state.antidelete,
+    chatbot: state.chatbot
+  };
+
+  const { error } = await supabase
+    .from("bot_settings")
+    .upsert(settings, {
+      onConflict: "user_id"
+    });
+
+  if (error) {
+    logger.error(error, "Settings save failed");
+    throw error;
   }
-
-  const sent = await session.sock.sendMessage(
-    jid,
-    content,
-    options
-  );
-
-  if (sent?.key?.id) {
-    session.botSentIds.add(sent.key.id);
-
-    setTimeout(() => {
-      session.botSentIds.delete(sent.key.id);
-    }, 60000);
-  }
-
-  return sent;
 }
 
-function sessionStats() {
-  let connected = 0;
-
-  for (const session of sessions.values()) {
-    if (session.status === "Connected") connected++;
+async function setBotModeInDb(mode, instance) {
+  if (!["public", "private"].includes(mode)) {
+    throw new Error("Invalid bot mode.");
   }
 
+  instance.state.mode = mode;
+  await saveSettings(instance);
+
+  return true;
+}
+
+// --------------------------------------------------
+// CONNECTION STATUS
+// --------------------------------------------------
+
+function statusResponse(instance) {
   return {
-    botsPaired: connected,
-    servers: 1,
-    availableSlots: Math.max(0, SLOT_LIMIT - connected),
-    slotLimit: SLOT_LIMIT
+    connected: instance.connected,
+    whatsapp: instance.connected ? "Connected" : "Not Connected",
+    connecting: instance.connecting,
+    pairing: instance.pairing,
+    pairingCode: instance.pairingCode,
+    mode: instance.state.mode,
+    prefix: instance.state.prefix,
+    error: instance.lastError
   };
 }
 
-async function scheduleReconnect(session) {
-  if (session.reconnectTimer) return;
+// --------------------------------------------------
+// WHATSAPP CONNECTION
+// --------------------------------------------------
 
-  session.reconnectAttempts++;
-
-  const wait = Math.min(
-    5000 * session.reconnectAttempts,
-    60000
-  );
-
-  session.reconnectTimer = setTimeout(async () => {
-    session.reconnectTimer = null;
-
-    await startWhatsApp(session);
-  }, wait);
-}
-
-async function startWhatsApp(session) {
-  if (session.starting || session.status === "Connected") {
+async function startWhatsApp(instance) {
+  if (instance.connected || instance.connecting) {
     return;
   }
 
-  if (
-    !session.sock &&
-    session.status !== "Connected" &&
-    sessionStats().botsPaired >= SLOT_LIMIT
-  ) {
-    session.status = "Server capacity reached";
-    return;
-  }
-
-  session.starting = true;
-
-  if (session.reconnectTimer) {
-    clearTimeout(session.reconnectTimer);
-    session.reconnectTimer = null;
-  }
-
-  const generation = ++session.generation;
+  instance.connecting = true;
+  instance.manuallyDisconnected = false;
+  instance.lastError = null;
 
   try {
-    await syncSettings(session);
+    await loadSettings(instance);
 
     const { state, saveCreds } =
-      await useSupabaseAuthState(session.sessionId);
-
-    session.registered = Boolean(state.creds?.registered);
+      await useSupabaseAuthState(
+        supabase,
+        sessionId(instance.userId)
+      );
 
     const { version } = await fetchLatestBaileysVersion();
 
-    const socket = makeWASocket({
+    const sock = makeWASocket({
       version,
       auth: state,
-      logger,
-      browser: Browsers.ubuntu("Chrome"),
+      logger: pino({ level: "silent" }),
+      browser: [
+        "Classic Nehy Bot",
+        "Chrome",
+        "1.0.0"
+      ],
       printQRInTerminal: false,
+      markOnlineOnConnect: false,
       syncFullHistory: false,
-      connectTimeoutMs: 60000,
-      defaultQueryTimeoutMs: 60000,
-      keepAliveIntervalMs: 25000
+      generateHighQualityLinkPreview: false
     });
 
-    session.sock = socket;
+    instance.sock = sock;
 
-    socket.ev.on("creds.update", async () => {
-      try {
-        await saveCreds();
-        session.registered = Boolean(state.creds?.registered);
-      } catch (error) {
-        console.error("Credential save failed:", error.message);
+    sock.ev.on("creds.update", saveCreds);
+
+    sock.ev.on("connection.update", async (update) => {
+      const {
+        connection,
+        lastDisconnect,
+        qr
+      } = update;
+
+      if (qr) {
+        instance.qr = await QRCode.toDataURL(qr);
+        instance.pairing = false;
       }
-    });
 
-    socket.ev.on("call", async calls => {
-      if (!session.state.anticall) return;
+      if (connection === "open") {
+        instance.connected = true;
+        instance.connecting = false;
+        instance.pairing = false;
+        instance.pairingCode = null;
+        instance.qr = null;
+        instance.lastError = null;
 
-      for (const call of calls) {
-        if (call.status !== "offer") continue;
+        instance.ownerJid =
+          sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
 
-        try {
-          await socket.rejectCall(call.id, call.from);
+        logger.info(
+          { userId: instance.userId },
+          "Customer WhatsApp connected"
+        );
+      }
 
-          await sendBotMessage(
-            session,
-            call.from,
-            {
-              text: "📵 Calls are automatically rejected."
-            }
+      if (connection === "close") {
+        instance.connected = false;
+        instance.connecting = false;
+        instance.pairing = false;
+        instance.pairingCode = null;
+
+        const statusCode =
+          lastDisconnect?.error?.output?.statusCode;
+
+        const loggedOut =
+          statusCode === DisconnectReason.loggedOut;
+
+        if (loggedOut || instance.manuallyDisconnected) {
+          instance.lastError = loggedOut
+            ? "WhatsApp session logged out."
+            : null;
+
+          instance.sock = null;
+          instance.ownerJid = null;
+
+          logger.info(
+            { userId: instance.userId },
+            "WhatsApp session closed"
           );
-        } catch {}
+
+          return;
+        }
+
+        instance.lastError =
+          lastDisconnect?.error?.message ||
+          "WhatsApp connection closed.";
+
+        logger.warn(
+          {
+            userId: instance.userId,
+            statusCode,
+            error: instance.lastError
+          },
+          "WhatsApp disconnected"
+        );
+
+        clearTimeout(instance.reconnectTimer);
+
+        instance.reconnectTimer = setTimeout(() => {
+          startWhatsApp(instance).catch(error => {
+            logger.error(error, "Reconnect failed");
+          });
+        }, 5000);
       }
     });
 
-    socket.ev.on(
-      "group-participants.update",
-      async ({ id, participants, action }) => {
-        try {
-          if (
-            action === "add" &&
-            session.state.welcomeGroups.has(id)
-          ) {
-            for (const user of participants) {
-              await sendBotMessage(session, id, {
-                text: `👋 Welcome @${user.split("@")[0]}!`,
-                mentions: [user]
-              });
-            }
-          }
+    // ----------------------------------------------
+    // MESSAGE HANDLER
+    // ----------------------------------------------
 
-          if (
-            action === "remove" &&
-            session.state.goodbyeGroups.has(id)
-          ) {
-            for (const user of participants) {
-              await sendBotMessage(session, id, {
-                text: `🚪 Goodbye @${user.split("@")[0]}!`,
-                mentions: [user]
-              });
-            }
-          }
-        } catch {}
-      }
-    );
-
-    socket.ev.on(
-      "connection.update",
-      async ({ connection, lastDisconnect, qr }) => {
-        if (session.generation !== generation) return;
-
-        if (connection) session.connection = connection;
-
-        if (qr) {
-          try {
-            session.qr = await QRCode.toDataURL(qr);
-            session.status = "Waiting for QR scan";
-          } catch (error) {
-            console.error("QR generation failed:", error.message);
-          }
-        }
-
-        if (connection === "open") {
-          session.status = "Connected";
-          session.connection = "open";
-          session.qr = null;
-          session.reconnectAttempts = 0;
-          session.pairing = false;
-
-          console.log("Customer WhatsApp connected:", session.userId);
-
-          if (!session.welcomeSent && socket.user?.id) {
-            session.welcomeSent = true;
-
-            const jid =
-              socket.user.id.split(":")[0] +
-              "@s.whatsapp.net";
-
-            try {
-              await sendBotMessage(session, jid, {
-                text:
-                  `❄️🌹 *CLASSIC NEHY BOT IS ACTIVE!* 🌹❄️\n\n` +
-                  `Prefix: ${session.state.prefix}\n` +
-                  `Mode: ${String(session.state.mode).toUpperCase()}\n\n` +
-                  `Send ${session.state.prefix}menu to view commands.`
-              });
-            } catch {}
-          }
-        }
-
-        if (connection === "close") {
-          session.status = "Not connected";
-          session.connection = "close";
-          session.qr = null;
-          session.welcomeSent = false;
-          session.pairing = false;
-
-          const code =
-            lastDisconnect?.error?.output?.statusCode;
-
-          if (session.sock === socket) {
-            session.sock = null;
-          }
-
-          if (code === DisconnectReason.loggedOut) {
-            session.registered = false;
-            console.log("Customer logged out:", session.userId);
-            return;
-          }
-
-          await scheduleReconnect(session);
-        }
-      }
-    );
-
-    socket.ev.on("messages.upsert", async ({ messages, type }) => {
+    sock.ev.on("messages.upsert", async ({ messages, type }) => {
       if (type !== "notify") return;
 
       for (const msg of messages) {
         try {
           if (!msg.message) continue;
 
-          if (session.botSentIds.has(msg.key.id)) continue;
+          const remoteJid = msg.key.remoteJid;
 
-          const chatJid = msg.key.remoteJid;
-          const state = session.state;
+          if (!remoteJid) continue;
 
-          if (chatJid === "status@broadcast") {
-            const posterJid = msg.key.participant;
-
-            if (!posterJid || msg.key.fromMe) continue;
-
-            if (state.autoviewstatus) {
-              await socket.readMessages([msg.key]);
-            }
-
-            if (state.autoreactstatus) {
-              const emojis = ["❤️", "🔥", "😍", "👏", "😂", "⚡", "💯", "🙌"];
-              const emoji = emojis[Math.floor(Math.random() * emojis.length)];
-
-              try {
-                await socket.sendMessage(
-                  "status@broadcast",
-                  {
-                    react: {
-                      key: msg.key,
-                      text: emoji
-                    }
-                  },
-                  { statusJidList: [posterJid] }
-                );
-              } catch {}
-            }
-
+          if (remoteJid === "status@broadcast") {
             continue;
           }
 
-          if (
-            msg.message.protocolMessage?.type === 0 &&
-            state.antidelete
-          ) {
-            const deletedId =
-              msg.message.protocolMessage.key?.id;
-
-            const cached = state.messageStore.get(deletedId);
-
-            if (cached) {
-              const ownerJid =
-                socket.user?.id?.split(":")[0] + "@s.whatsapp.net";
-
-              await sendBotMessage(session, ownerJid, {
-                text:
-                  `🗑️ *ANTI-DELETE DETECTED*\n` +
-                  `From: ${cached.sender}\n` +
-                  `Message: ${cached.text}`
-              });
-            }
-
+          if (remoteJid.endsWith("@newsletter")) {
             continue;
           }
 
-          const text = (
+          const message =
             msg.message.conversation ||
             msg.message.extendedTextMessage?.text ||
             msg.message.imageMessage?.caption ||
             msg.message.videoMessage?.caption ||
-            ""
-          ).trim();
+            "";
 
-          const isOwner = Boolean(msg.key.fromMe);
-          const senderJid = msg.key.participant || chatJid;
+          if (!message) continue;
 
-          if (text && !isOwner) {
-            state.messageStore.set(msg.key.id, {
-              sender: senderJid,
-              text
+          const prefix = instance.state.prefix || ".";
+
+          if (!message.startsWith(prefix)) continue;
+
+          const parts = message
+            .slice(prefix.length)
+            .trim()
+            .split(/\s+/);
+
+          const command = (parts.shift() || "").toLowerCase();
+          const args = parts;
+
+          if (!command) continue;
+
+          const isOwner =
+            Boolean(instance.ownerJid) &&
+            msg.key.participant === instance.ownerJid;
+
+          const sendBotMessage = async (jid, text, options = {}) => {
+            return sock.sendMessage(jid, {
+              text,
+              ...options
             });
+          };
 
-            if (state.messageStore.size > 500) {
-              const first = state.messageStore.keys().next().value;
-              state.messageStore.delete(first);
-            }
-          }
+          await handleCommand({
+            sock,
+            msg,
+            command,
+            args,
+            isOwner,
+            ownerJid: instance.ownerJid,
+            botState: instance.state,
+            sendBotMessage,
+            setBotModeInDb: (mode) =>
+              setBotModeInDb(mode, instance),
+            logger
+          });
 
-          if (state.autoreact && !isOwner) {
-            const emojis = ["❤️", "🔥", "👍", "😂", "⚡"];
-            const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+          await saveSettings(instance).catch(error => {
+            logger.error(error, "Settings synchronization failed");
+          });
 
-            await socket.sendMessage(chatJid, {
-              react: {
-                text: emoji,
-                key: msg.key
-              }
-            });
-          }
-
-          if (
-            chatJid.endsWith("@g.us") &&
-            state.antilinkGroups.has(chatJid) &&
-            !isOwner &&
-            /https?:\/\/|chat\.whatsapp\.com/i.test(text)
-          ) {
-            await socket.sendMessage(chatJid, {
-              delete: msg.key
-            });
-
-            await sendBotMessage(session, chatJid, {
-              text: `⚠️ Links are not allowed here, @${senderJid.split("@")[0]}!`,
-              mentions: [senderJid]
-            });
-
-            continue;
-          }
-
-          if (text.startsWith(state.prefix)) {
-            if (
-              state.mode === "private" &&
-              !isOwner &&
-              !state.sudoUsers.has(senderJid)
-            ) continue;
-
-            if (state.autotyping) {
-              await socket.sendPresenceUpdate("composing", chatJid);
-            } else if (state.autorecording) {
-              await socket.sendPresenceUpdate("recording", chatJid);
-            }
-
-            const parts = text
-              .slice(state.prefix.length)
-              .trim()
-              .split(/\s+/);
-
-            const command = (parts[0] || "").toLowerCase();
-            const args = parts.slice(1);
-
-            await handleCommand({
-              sock: socket,
-              msg,
-              command,
-              args,
-              fullText: text,
-              isOwner,
-              botState: state,
-              ownerJid: socket.user?.id?.split(":")[0] + "@s.whatsapp.net",
-              sendBotMessage: (jid, content, options) =>
-                sendBotMessage(session, jid, content, options),
-              setBotModeInDb: async newMode => {
-                state.mode = newMode;
-                await saveUserSettings(session.userId, {
-                  mode: newMode
-                });
-              },
-              logger
-            });
-
-            continue;
-          }
-
-          if (
-            state.chatbot &&
-            !isOwner &&
-            !chatJid.endsWith("@g.us") &&
-            text.length > 1
-          ) {
-            try {
-              const response = await fetch(
-                `https://text.pollinations.ai/${encodeURIComponent(text)}`
-              );
-
-              if (!response.ok) throw new Error("AI service unavailable");
-
-              const answer = await response.text();
-
-              await sendBotMessage(session, chatJid, {
-                text: answer
-              }, { quoted: msg });
-            } catch (error) {
-              console.error("AI chatbot error:", error.message);
-            }
-          }
         } catch (error) {
-          console.error("Message processing error:", error.message);
+          logger.error(
+            {
+              userId: instance.userId,
+              error: error.message
+            },
+            "Message handling failed"
+          );
+        }
+      }
+    });
+
+    // ----------------------------------------------
+    // CALL HANDLER
+    // ----------------------------------------------
+
+    sock.ev.on("call", async (calls) => {
+      if (!instance.state.anticall) return;
+
+      for (const call of calls) {
+        if (call.status !== "offer") continue;
+
+        try {
+          await sock.rejectCall(call.id, call.from);
+        } catch (error) {
+          logger.error(error, "Call rejection failed");
         }
       }
     });
 
   } catch (error) {
-    console.error("WhatsApp startup failed:", error.message);
+    instance.connecting = false;
+    instance.lastError = error.message;
 
-    session.status = "Startup failed";
-    session.connection = "close";
-    session.sock = null;
+    logger.error(
+      {
+        userId: instance.userId,
+        error: error.message
+      },
+      "WhatsApp startup failed"
+    );
 
-    await scheduleReconnect(session);
-  } finally {
-    session.starting = false;
+    throw error;
   }
 }
 
-// Website files
-for (const file of [
-  "index.html",
-  "auth.html",
-  "dashboard.html",
-  "config.js",
-  "app.js",
-  "google525657d28cde1cea.html"
-]) {
-  app.get(`/${file}`, (req, res) => {
-    res.sendFile(path.join(ROOT_DIR, file));
-  });
-}
+// --------------------------------------------------
+// HEALTH CHECK
+// --------------------------------------------------
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, "index.html"));
-});
-
-// Public health endpoint
 app.get("/health", (req, res) => {
   res.json({
-    status: "online",
-    service: "CLASSIC NEHY BOT Backend",
-    uptime: Math.floor(process.uptime()),
-    supabaseConfigured: true,
-    stats: sessionStats()
-  });
-});
-
-// User-specific WhatsApp status
-app.get("/api/whatsapp/status", authenticate, (req, res) => {
-  const session = req.botSession;
-
-  res.json({
-    status: session.status,
-    connection: session.connection,
-    registered: session.registered,
-    mode: session.state.mode,
-    qr: session.qr,
-    stats: sessionStats()
-  });
-});
-
-// User-specific QR
-app.get("/api/whatsapp/qr", authenticate, async (req, res) => {
-  const session = req.botSession;
-
-  if (session.status !== "Connected" && !session.sock && !session.starting) {
-    await startWhatsApp(session);
-  }
-
-  await delay(1500);
-
-  res.json({
-    status: session.status,
-    qr: session.qr
-  });
-});
-
-// User-specific pairing
-app.post("/api/whatsapp/pair", authenticate, async (req, res) => {
-  const session = req.botSession;
-
-  const cleanNumber = String(req.body?.phoneNumber || "")
-    .replace(/[^0-9]/g, "");
-
-  if (cleanNumber.length < 8 || cleanNumber.length > 15) {
-    return res.status(400).json({
-      error: "Enter a valid phone number with country code."
-    });
-  }
-
-  if (session.status === "Connected") {
-    return res.status(409).json({
-      error: "Your WhatsApp is already connected."
-    });
-  }
-
-  if (session.pairing) {
-    return res.status(409).json({
-      error: "Your pairing request is already in progress."
-    });
-  }
-
-  if (session.registered) {
-    return res.status(409).json({
-      error: "Your WhatsApp session already exists. Allow it to reconnect."
-    });
-  }
-
-  if (
-    !session.sock &&
-    sessionStats().botsPaired >= SLOT_LIMIT
-  ) {
-    return res.status(503).json({
-      error: "The server has reached its bot capacity."
-    });
-  }
-
-  session.pairing = true;
-
-  try {
-    if (!session.sock) {
-      await startWhatsApp(session);
-    }
-
-    let attempts = 0;
-
-    while (
-      attempts < 60 &&
-      (!session.sock || session.connection !== "connecting")
-    ) {
-      await delay(500);
-      attempts++;
-    }
-
-    if (!session.sock || session.connection !== "connecting") {
-      throw new Error("WhatsApp connection did not become ready.");
-    }
-
-    const socket = session.sock;
-    const code = await socket.requestPairingCode(cleanNumber);
-
-    if (session.sock !== socket) {
-      throw new Error("Connection changed. Please try again.");
-    }
-
-    res.json({
-      pairingCode: code
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: error.message || "Could not generate pairing code."
-    });
-  } finally {
-    session.pairing = false;
-  }
-});
-
-// Disconnect only this customer's WhatsApp session
-app.post("/api/whatsapp/disconnect", authenticate, async (req, res) => {
-  const session = req.botSession;
-
-  if (session.reconnectTimer) {
-    clearTimeout(session.reconnectTimer);
-    session.reconnectTimer = null;
-  }
-
-  if (session.sock) {
-    try {
-      session.sock.end(undefined);
-    } catch {}
-  }
-
-  session.sock = null;
-  session.status = "Not connected";
-  session.connection = "close";
-  session.qr = null;
-  session.registered = false;
-
-  await clearSupabaseAuthState(session.sessionId);
-
-  res.json({
     success: true,
-    message: "Your WhatsApp session has been disconnected."
+    service: "Classic Nehy Bot",
+    status: "Online",
+    timestamp: new Date().toISOString()
   });
 });
 
-// Save settings for the authenticated user
-app.post("/api/whatsapp/settings", authenticate, async (req, res) => {
-  const allowed = [
-    "mode",
-    "prefix",
-    "anticall",
-    "antidelete",
-    "antilink",
-    "welcome",
-    "goodbye"
-  ];
+// --------------------------------------------------
+// CUSTOMER WHATSAPP STATUS
+// --------------------------------------------------
 
-  const values = {};
+app.get(
+  "/api/whatsapp/status",
+  authenticate,
+  async (req, res) => {
+    try {
+      const instance = getInstance(req.user.id);
 
-  for (const key of allowed) {
-    if (req.body?.[key] !== undefined) {
-      values[key] = req.body[key];
+      res.json(statusResponse(instance));
+
+    } catch (error) {
+      res.status(500).json({
+        error: error.message
+      });
     }
   }
+);
 
-  try {
-    await saveUserSettings(req.user.id, values);
-    await syncSettings(req.botSession);
+// --------------------------------------------------
+// GENERATE PAIRING CODE
+// --------------------------------------------------
+
+app.post(
+  "/api/whatsapp/pair",
+  authenticate,
+  async (req, res) => {
+    try {
+      const phone = String(
+        req.body.phoneNumber || ""
+      ).replace(/\D/g, "");
+
+      if (!/^\d{10,15}$/.test(phone)) {
+        return res.status(400).json({
+          error: "Enter a valid phone number with country code."
+        });
+      }
+
+      const instance = getInstance(req.user.id);
+
+      if (instance.connected) {
+        return res.status(409).json({
+          error: "Your WhatsApp account is already connected."
+        });
+      }
+
+      if (instance.pairing) {
+        return res.status(409).json({
+          error: "A pairing request is already running."
+        });
+      }
+
+      if (instance.connecting || instance.sock) {
+        return res.status(409).json({
+          error: "WhatsApp is already connecting. Please wait."
+        });
+      }
+
+      instance.pairing = true;
+
+      try {
+        await startWhatsApp(instance);
+
+        if (!instance.sock) {
+          throw new Error("WhatsApp socket was not created.");
+        }
+
+        const pairingCode =
+          await instance.sock.requestPairingCode(phone);
+
+        instance.pairingCode = pairingCode;
+
+        return res.json({
+          success: true,
+          pairingCode
+        });
+
+      } catch (error) {
+        instance.pairing = false;
+        instance.pairingCode = null;
+
+        logger.error(
+          error,
+          "Pairing code generation failed"
+        );
+
+        return res.status(500).json({
+          error: error.message ||
+            "Unable to generate pairing code."
+        });
+      }
+
+    } catch (error) {
+      logger.error(error, "Pair endpoint failed");
+
+      return res.status(500).json({
+        error: "Pairing request failed."
+      });
+    }
+  }
+);
+
+// --------------------------------------------------
+// CUSTOMER QR CODE
+// --------------------------------------------------
+
+app.get(
+  "/api/whatsapp/qr",
+  authenticate,
+  async (req, res) => {
+    const instance = getInstance(req.user.id);
+
+    if (!instance.qr) {
+      return res.status(404).json({
+        error: "QR code is not available."
+      });
+    }
 
     res.json({
       success: true,
-      message: "Settings saved."
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: "Could not save settings."
+      qr: instance.qr
     });
   }
+);
+
+// --------------------------------------------------
+// DISCONNECT CUSTOMER SESSION
+// --------------------------------------------------
+
+app.post(
+  "/api/whatsapp/disconnect",
+  authenticate,
+  async (req, res) => {
+    try {
+      const instance = getInstance(req.user.id);
+
+      instance.manuallyDisconnected = true;
+
+      clearTimeout(instance.reconnectTimer);
+
+      if (instance.sock) {
+        try {
+          await instance.sock.logout();
+        } catch (error) {
+          logger.warn(error, "Logout request failed");
+        }
+      }
+
+      instance.sock = null;
+      instance.connected = false;
+      instance.connecting = false;
+      instance.pairing = false;
+      instance.pairingCode = null;
+      instance.ownerJid = null;
+      instance.qr = null;
+
+      await clearSupabaseAuthState(
+        supabase,
+        sessionId(instance.userId)
+      );
+
+      res.json({
+        success: true,
+        message: "WhatsApp disconnected."
+      });
+
+    } catch (error) {
+      logger.error(error, "Disconnect failed");
+
+      res.status(500).json({
+        error: "Unable to disconnect WhatsApp."
+      });
+    }
+  }
+);
+
+// --------------------------------------------------
+// CUSTOMER SETTINGS
+// --------------------------------------------------
+
+app.get(
+  "/api/settings",
+  authenticate,
+  async (req, res) => {
+    try {
+      const instance = getInstance(req.user.id);
+
+      await loadSettings(instance);
+
+      res.json({
+        success: true,
+        settings: {
+          mode: instance.state.mode,
+          prefix: instance.state.prefix,
+          autoviewstatus: instance.state.autoviewstatus,
+          autoreactstatus: instance.state.autoreactstatus,
+          autotyping: instance.state.autotyping,
+          autorecording: instance.state.autorecording,
+          autoreact: instance.state.autoreact,
+          anticall: instance.state.anticall,
+          antidelete: instance.state.antidelete,
+          chatbot: instance.state.chatbot
+        }
+      });
+
+    } catch (error) {
+      res.status(500).json({
+        error: error.message
+      });
+    }
+  }
+);
+
+app.post(
+  "/api/settings",
+  authenticate,
+  async (req, res) => {
+    try {
+      const instance = getInstance(req.user.id);
+      const allowed = [
+        "mode",
+        "prefix",
+        "autoviewstatus",
+        "autoreactstatus",
+        "autotyping",
+        "autorecording",
+        "autoreact",
+        "anticall",
+        "antidelete",
+        "chatbot"
+      ];
+
+      for (const key of allowed) {
+        if (!(key in req.body)) continue;
+
+        if (key === "mode") {
+          if (!["public", "private"].includes(req.body.mode)) {
+            return res.status(400).json({
+              error: "Invalid mode."
+            });
+          }
+
+          instance.state.mode = req.body.mode;
+        } else if (key === "prefix") {
+          const prefix = String(req.body.prefix);
+
+          if (!prefix || prefix.length > 5) {
+            return res.status(400).json({
+              error: "Prefix must contain 1 to 5 characters."
+            });
+          }
+
+          instance.state.prefix = prefix;
+        } else {
+          if (typeof req.body[key] !== "boolean") {
+            return res.status(400).json({
+              error: `Invalid value for ${key}.`
+            });
+          }
+
+          instance.state[key] = req.body[key];
+        }
+      }
+
+      await saveSettings(instance);
+
+      res.json({
+        success: true,
+        message: "Settings saved."
+      });
+
+    } catch (error) {
+      logger.error(error, "Settings update failed");
+
+      res.status(500).json({
+        error: "Unable to save settings."
+      });
+    }
+  }
+);
+
+// --------------------------------------------------
+// STATIC WEBSITE
+// --------------------------------------------------
+
+app.use(express.static(__dirname));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
-// Premium payment preparation
-app.post("/api/payments/prepare", authenticate, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("payments")
-      .insert({
-        user_id: req.user.id,
-        plan: "premium",
-        amount: 3000,
-        currency: "TZS",
-        provider: "clickpesa",
-        status: "pending"
-      })
-      .select("id, status, amount, currency")
-      .single();
+// --------------------------------------------------
+// ERROR HANDLER
+// --------------------------------------------------
 
-    if (error) throw error;
+app.use((err, req, res, next) => {
+  logger.error(err, "Express error");
 
-    res.json({
-      success: true,
-      payment: data,
-      message: "Payment request prepared. Checkout is not yet available."
-    });
-  } catch (error) {
-    console.error("Payment preparation error:", error.message);
+  if (res.headersSent) return next(err);
 
-    res.status(500).json({
-      success: false,
-      message: "Could not prepare payment."
-    });
-  }
+  res.status(500).json({
+    error: "Internal server error."
+  });
 });
 
-// Restore saved customer sessions
-async function restoreSessions() {
-  const { data, error } = await supabase
-    .from("baileys_auth")
-    .select("session_id")
-    .like("session_id", "user-%");
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
 
-  if (error) {
-    console.error("Session restore lookup failed:", error.message);
-    return;
-  }
-
-  const userIds = [
-    ...new Set(
-      (data || []).map(row =>
-        row.session_id.replace(/^user-/, "")
-      )
-    )
-  ];
-
-  for (const userId of userIds) {
-    if (sessions.size >= SLOT_LIMIT) break;
-
-    const session = getOrCreateSession(userId);
-
-    console.log("Restoring WhatsApp session:", userId);
-
-    await startWhatsApp(session);
-
-    await delay(2000);
-  }
-}
-
-app.listen(PORT, "0.0.0.0", async () => {
-  console.log(`CLASSIC NEHY BOT backend running on port ${PORT}`);
-
-  await restoreSessions();
+app.listen(PORT, "0.0.0.0", () => {
+  logger.info(
+    `Classic Nehy Bot server listening on port ${PORT}`
+  );
 });
