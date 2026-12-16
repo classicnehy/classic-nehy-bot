@@ -8,7 +8,7 @@ import fs from "fs";
 import path from "path";
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
-import { botState, handleCommand, OWNER_JID } from "./commands.js";
+import { useSupabaseAuthState } from "./supabaseAuth.js";
 
 const makeWASocket = baileys.default || baileys.makeWASocket;
 
