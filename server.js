@@ -4,15 +4,34 @@ import cors from "cors";
 import pino from "pino";
 import QRCode from "qrcode";
 import axios from "axios";
-import fs from "fs";
 import path from "path";
 import * as baileys from "@whiskeysockets/baileys";
 import { createClient } from "@supabase/supabase-js";
+
+import {
+  botState,
+  handleCommand,
+  OWNER_JID
+} from "./commands.js";
+
 import { useSupabaseAuthState } from "./supabaseAuth.js";
 
-const makeWASocket = baileys.default || baileys.makeWASocket;
+// --------------------------------------------------
+// BAILEYS
+// --------------------------------------------------
 
-const { DisconnectReason, Browsers, fetchLatestBaileysVersion } = baileys;
+const makeWASocket =
+  baileys.default || baileys.makeWASocket;
+
+const {
+  DisconnectReason,
+  Browsers,
+  fetchLatestBaileysVersion
+} = baileys;
+
+// --------------------------------------------------
+// EXPRESS SERVER
+// --------------------------------------------------
 
 const app = express();
 
@@ -21,8 +40,14 @@ app.use(express.json({ limit: "1mb" }));
 
 const PORT = process.env.PORT || 3000;
 
+// --------------------------------------------------
+// SUPABASE
+// --------------------------------------------------
+
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 const supabase =
   SUPABASE_URL && SUPABASE_KEY
@@ -30,10 +55,12 @@ const supabase =
     : null;
 
 const AUTH_SESSION_ID = "classic-nehy-main";
-const AUTH_DIR = path.join(process.cwd(), "auth_info");
-const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 const logger = pino({ level: "silent" });
+
+// --------------------------------------------------
+// BOT VARIABLES
+// --------------------------------------------------
 
 let sock = null;
 let botStatus = "Not connected";
@@ -45,18 +72,31 @@ let reconnectAttempts = 0;
 
 const botSentIds = new Set();
 
+// --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
+
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function sendBotMessage(jid, content, options = {}) {
-  if (!sock) throw new Error("WhatsApp is not connected.");
+  if (!sock) {
+    throw new Error("WhatsApp is not connected.");
+  }
 
-  const sent = await sock.sendMessage(jid, content, options);
+  const sent = await sock.sendMessage(
+    jid,
+    content,
+    options
+  );
 
   if (sent?.key?.id) {
     botSentIds.add(sent.key.id);
-    setTimeout(() => botSentIds.delete(sent.key.id), 60000);
+
+    setTimeout(() => {
+      botSentIds.delete(sent.key.id);
+    }, 60000);
   }
 
   return sent;
@@ -78,9 +118,14 @@ async function syncModeFromDb() {
 
     if (error) throw error;
 
-    if (data?.mode) botState.mode = data.mode;
+    if (data?.mode) {
+      botState.mode = data.mode;
+    }
   } catch (error) {
-    console.error("Mode restore failed:", error.message);
+    console.error(
+      "Mode restore failed:",
+      error.message
+    );
   }
 }
 
@@ -88,11 +133,12 @@ async function setBotModeInDb(newMode) {
   if (!supabase) return;
 
   try {
-    const { data: existing, error: readError } = await supabase
-      .from("bot_settings")
-      .select("id")
-      .limit(1)
-      .maybeSingle();
+    const { data: existing, error: readError } =
+      await supabase
+        .from("bot_settings")
+        .select("id")
+        .limit(1)
+        .maybeSingle();
 
     if (readError) throw readError;
 
@@ -105,109 +151,15 @@ async function setBotModeInDb(newMode) {
       if (error) throw error;
     }
   } catch (error) {
-    console.error("Mode save failed:", error.message);
-  }
-}
-
-// --------------------------------------------------
-// BAILEYS AUTHENTICATION BACKUP
-// --------------------------------------------------
-
-async function saveSessionToSupabase(state) {
-  if (!supabase || !state) return;
-
-  try {
-    const records = [
-      {
-        session_id: AUTH_SESSION_ID,
-        key: "creds",
-        value: state.creds
-      }
-    ];
-
-    for (const [key, value] of Object.entries(state.keys)) {
-      records.push({
-        session_id: AUTH_SESSION_ID,
-        key: `key:${key}`,
-        value
-      });
-    }
-
-    const { error } = await supabase
-      .from("baileys_auth")
-      .upsert(records, {
-        onConflict: "session_id,key"
-      });
-
-    if (error) throw error;
-
-    console.log("WhatsApp authentication backed up.");
-  } catch (error) {
-    console.error("Authentication backup failed:", error.message);
-  }
-}
-
-async function restoreSessionFromSupabase() {
-  if (!supabase) {
-    console.error("Supabase is not configured.");
-    return false;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from("baileys_auth")
-      .select("key,value")
-      .eq("session_id", AUTH_SESSION_ID);
-
-    if (error) throw error;
-
-    if (!data?.length) {
-      console.log("No saved WhatsApp session found.");
-      return false;
-    }
-
-    const creds = data.find(item => item.key === "creds");
-
-    if (!creds) {
-      console.log("Saved session has no credentials.");
-      return false;
-    }
-
-    fs.mkdirSync(AUTH_DIR, { recursive: true });
-
-    // Restore credentials.
-    fs.writeFileSync(
-      path.join(AUTH_DIR, "creds.json"),
-      JSON.stringify(creds.value)
+    console.error(
+      "Mode save failed:",
+      error.message
     );
-
-    // Restore multi-file key records.
-    for (const item of data) {
-      if (!item.key.startsWith("key:")) continue;
-
-      const keyName = item.key.slice(4);
-
-      // Baileys multi-file auth stores key files by category.
-      fs.mkdirSync(path.join(AUTH_DIR, "keys"), {
-        recursive: true
-      });
-
-      fs.writeFileSync(
-        path.join(AUTH_DIR, "keys", `${keyName}.json`),
-        JSON.stringify(item.value)
-      );
-    }
-
-    console.log("WhatsApp session restored.");
-    return true;
-  } catch (error) {
-    console.error("Session restoration failed:", error.message);
-    return false;
   }
 }
 
 // --------------------------------------------------
-// WHATSAPP CONNECTION
+// RECONNECTION
 // --------------------------------------------------
 
 async function scheduleReconnect() {
@@ -220,16 +172,24 @@ async function scheduleReconnect() {
     60000
   );
 
-  console.log(`Reconnecting in ${wait / 1000} seconds...`);
+  console.log(
+    `Reconnecting in ${wait / 1000} seconds...`
+  );
 
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
-    await startWhatsApp(false);
+    await startWhatsApp();
   }, wait);
 }
 
-async function startWhatsApp(resetSession = false) {
-  if (isStarting) return;
+// --------------------------------------------------
+// WHATSAPP CONNECTION
+// --------------------------------------------------
+
+async function startWhatsApp() {
+  if (isStarting || botStatus === "Connected") {
+    return;
+  }
 
   isStarting = true;
 
@@ -239,14 +199,10 @@ async function startWhatsApp(resetSession = false) {
   }
 
   try {
-    // Never reset an existing session during ordinary startup.
-    if (resetSession) {
-      botStatus = "Pairing requested";
-      welcomeSent = false;
-      fs.rmSync(AUTH_DIR, {
-        recursive: true,
-        force: true
-      });
+    if (!supabase) {
+      throw new Error(
+        "Supabase environment variables are missing."
+      );
     }
 
     if (sock) {
@@ -260,12 +216,14 @@ async function startWhatsApp(resetSession = false) {
 
     await syncModeFromDb();
 
-    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    // Restore credentials and encryption keys
+    // directly from Supabase.
 
     const { state, saveCreds } =
-      await useMultiFileAuthState(AUTH_DIR);
+      await useSupabaseAuthState(AUTH_SESSION_ID);
 
-    const { version } = await fetchLatestBaileysVersion();
+    const { version } =
+      await fetchLatestBaileysVersion();
 
     sock = makeWASocket({
       version,
@@ -279,27 +237,25 @@ async function startWhatsApp(resetSession = false) {
       keepAliveIntervalMs: 25000
     });
 
-    // Save the complete state after credentials updates.
+    // Save updated credentials to Supabase.
+
     sock.ev.on("creds.update", async () => {
-      await saveCreds();
+      try {
+        await saveCreds();
 
-      // Re-read the complete state after saving.
-      const { state: currentState } =
-        await useMultiFileAuthState(AUTH_DIR);
-
-      await saveSessionToSupabase(currentState);
-    });
-
-    // Save after receiving or updating encryption keys.
-    sock.ev.on("keys.update", async () => {
-      const { state: currentState } =
-        await useMultiFileAuthState(AUTH_DIR);
-
-      await saveSessionToSupabase(currentState);
+        console.log(
+          "WhatsApp credentials saved to Supabase."
+        );
+      } catch (error) {
+        console.error(
+          "Credentials backup failed:",
+          error.message
+        );
+      }
     });
 
     // ------------------------------------------------
-   // ANTI-CALL
+    // ANTI-CALL
     // ------------------------------------------------
 
     sock.ev.on("call", async calls => {
@@ -308,7 +264,10 @@ async function startWhatsApp(resetSession = false) {
       for (const call of calls) {
         if (call.status === "offer") {
           try {
-            await sock.rejectCall(call.id, call.from);
+            await sock.rejectCall(
+              call.id,
+              call.from
+            );
 
             await sendBotMessage(call.from, {
               text:
@@ -333,7 +292,8 @@ async function startWhatsApp(resetSession = false) {
           ) {
             for (const user of participants) {
               await sendBotMessage(id, {
-                text: `👋 Welcome @${user.split("@")[0]} to the group!`,
+                text:
+                  `👋 Welcome @${user.split("@")[0]} to the group!`,
                 mentions: [user]
               });
             }
@@ -345,7 +305,8 @@ async function startWhatsApp(resetSession = false) {
           ) {
             for (const user of participants) {
               await sendBotMessage(id, {
-                text: `🚪 Goodbye @${user.split("@")[0]}!`,
+                text:
+                  `🚪 Goodbye @${user.split("@")[0]}!`,
                 mentions: [user]
               });
             }
@@ -360,10 +321,24 @@ async function startWhatsApp(resetSession = false) {
 
     sock.ev.on(
       "connection.update",
-      async ({ connection, lastDisconnect, qr }) => {
+      async ({
+        connection,
+        lastDisconnect,
+        qr
+      }) => {
+
         if (qr) {
-          latestQrDataUrl = await QRCode.toDataURL(qr);
-          botStatus = "Waiting for QR scan";
+          try {
+            latestQrDataUrl =
+              await QRCode.toDataURL(qr);
+
+            botStatus = "Waiting for QR scan";
+          } catch (error) {
+            console.error(
+              "QR generation failed:",
+              error.message
+            );
+          }
         }
 
         if (connection === "open") {
@@ -371,12 +346,9 @@ async function startWhatsApp(resetSession = false) {
           latestQrDataUrl = null;
           reconnectAttempts = 0;
 
-          const { state: currentState } =
-            await useMultiFileAuthState(AUTH_DIR);
-
-          await saveSessionToSupabase(currentState);
-
-          console.log("CLASSIC NEHY BOT connected!");
+          console.log(
+            "CLASSIC NEHY BOT connected!"
+          );
 
           if (!welcomeSent && sock?.user?.id) {
             welcomeSent = true;
@@ -385,16 +357,26 @@ async function startWhatsApp(resetSession = false) {
               sock.user.id.split(":")[0] +
               "@s.whatsapp.net";
 
-            await sendBotMessage(connectedJid, {
-              text:
-                `❄️🌹 *CLASSIC NEHY BOT IS ACTIVE!* 🌹❄️\n\n` +
-                `• *Owner:* Dkt.Classic Nehy\n` +
-                `• *Prefix:* ${botState.prefix}\n` +
-                `• *Mode:* ${botState.mode.toUpperCase()}\n` +
-                `• *AutoViewStatus:* ON ✅\n` +
-                `• *AutoReactStatus:* ON ✅\n\n` +
-                `Send *${botState.prefix}menu* to open all commands!`
-            });
+            try {
+              await sendBotMessage(
+                connectedJid,
+                {
+                  text:
+                    `❄️🌹 *CLASSIC NEHY BOT IS ACTIVE!* 🌹❄️\n\n` +
+                    `• *Owner:* Dkt.Classic Nehy\n` +
+                    `• *Prefix:* ${botState.prefix}\n` +
+                    `• *Mode:* ${botState.mode.toUpperCase()}\n` +
+                    `• *AutoViewStatus:* ON ✅\n` +
+                    `• *AutoReactStatus:* ON ✅\n\n` +
+                    `Send *${botState.prefix}menu* to open all commands!`
+                }
+              );
+            } catch (error) {
+              console.error(
+                "Welcome message failed:",
+                error.message
+              );
+            }
           }
         }
 
@@ -404,20 +386,25 @@ async function startWhatsApp(resetSession = false) {
           const statusCode =
             lastDisconnect?.error?.output?.statusCode;
 
-          console.log("WhatsApp disconnected:", statusCode);
+          console.log(
+            "WhatsApp disconnected:",
+            statusCode
+          );
 
-          if (statusCode === DisconnectReason.loggedOut) {
+          sock = null;
+          latestQrDataUrl = null;
+          welcomeSent = false;
+
+          if (
+            statusCode === DisconnectReason.loggedOut
+          ) {
             console.log(
-              "WhatsApp logged out. Existing database backup retained."
+              "WhatsApp logged out. Saved Supabase credentials have been retained."
             );
 
-            sock = null;
-            latestQrDataUrl = null;
-            welcomeSent = false;
             return;
           }
 
-          sock = null;
           await scheduleReconnect();
         }
       }
@@ -435,17 +422,29 @@ async function startWhatsApp(resetSession = false) {
         for (const msg of messages) {
           try {
             if (!msg.message) continue;
-            if (botSentIds.has(msg.key.id)) continue;
+
+            if (botSentIds.has(msg.key.id)) {
+              continue;
+            }
 
             const chatJid = msg.key.remoteJid;
 
-            if (chatJid === "status@broadcast") {
-              const posterJid = msg.key.participant;
+            // ----------------------------------------
+            // STATUS VIEW AND REACTION
+            // ----------------------------------------
 
-              if (!posterJid || msg.key.fromMe) continue;
+            if (chatJid === "status@broadcast") {
+              const posterJid =
+                msg.key.participant;
+
+              if (!posterJid || msg.key.fromMe) {
+                continue;
+              }
 
               if (botState.autoviewstatus) {
-                await sock.readMessages([msg.key]);
+                await sock.readMessages([
+                  msg.key
+                ]);
               }
 
               if (botState.autoreactstatus) {
@@ -455,7 +454,11 @@ async function startWhatsApp(resetSession = false) {
                 ];
 
                 const emoji =
-                  emojis[Math.floor(Math.random() * emojis.length)];
+                  emojis[
+                    Math.floor(
+                      Math.random() * emojis.length
+                    )
+                  ];
 
                 try {
                   await sock.sendMessage(
@@ -476,6 +479,10 @@ async function startWhatsApp(resetSession = false) {
               continue;
             }
 
+            // ----------------------------------------
+            // ANTI-DELETE
+            // ----------------------------------------
+
             if (
               msg.message.protocolMessage?.type === 0 &&
               botState.antidelete
@@ -487,17 +494,24 @@ async function startWhatsApp(resetSession = false) {
                 botState.messageStore.get(deletedId);
 
               if (cached) {
-                await sendBotMessage(OWNER_JID, {
-                  text:
-                    `🗑️ *ANTI-DELETE DETECTED*\n` +
-                    `• *From:* @${cached.sender.split("@")[0]}\n` +
-                    `• *Message:* ${cached.text}`,
-                  mentions: [cached.sender]
-                });
+                await sendBotMessage(
+                  OWNER_JID,
+                  {
+                    text:
+                      `🗑️ *ANTI-DELETE DETECTED*\n` +
+                      `• *From:* @${cached.sender.split("@")[0]}\n` +
+                      `• *Message:* ${cached.text}`,
+                    mentions: [cached.sender]
+                  }
+                );
               }
 
               continue;
             }
+
+            // ----------------------------------------
+            // MESSAGE TEXT
+            // ----------------------------------------
 
             const text = (
               msg.message.conversation ||
@@ -508,6 +522,7 @@ async function startWhatsApp(resetSession = false) {
             ).trim();
 
             const isOwner = Boolean(msg.key.fromMe);
+
             const senderJid =
               msg.key.participant || chatJid;
 
@@ -520,13 +535,22 @@ async function startWhatsApp(resetSession = false) {
                 }
               );
 
-              if (botState.messageStore.size > 500) {
+              if (
+                botState.messageStore.size > 500
+              ) {
                 const firstKey =
-                  botState.messageStore.keys().next().value;
+                  botState.messageStore.keys()
+                    .next().value;
 
-                botState.messageStore.delete(firstKey);
+                botState.messageStore.delete(
+                  firstKey
+                );
               }
             }
+
+            // ----------------------------------------
+            // AUTO REACT
+            // ----------------------------------------
 
             if (botState.autoreact && !isOwner) {
               const emojis = [
@@ -534,15 +558,26 @@ async function startWhatsApp(resetSession = false) {
               ];
 
               const emoji =
-                emojis[Math.floor(Math.random() * emojis.length)];
+                emojis[
+                  Math.floor(
+                    Math.random() * emojis.length
+                  )
+                ];
 
-              await sock.sendMessage(chatJid, {
-                react: {
-                  text: emoji,
-                  key: msg.key
+              await sock.sendMessage(
+                chatJid,
+                {
+                  react: {
+                    text: emoji,
+                    key: msg.key
+                  }
                 }
-              });
+              );
             }
+
+            // ----------------------------------------
+            // ANTI-LINK
+            // ----------------------------------------
 
             if (
               chatJid.endsWith("@g.us") &&
@@ -550,18 +585,28 @@ async function startWhatsApp(resetSession = false) {
               !isOwner &&
               /https?:\/\/|chat\.whatsapp\.com/i.test(text)
             ) {
-              await sock.sendMessage(chatJid, {
-                delete: msg.key
-              });
+              await sock.sendMessage(
+                chatJid,
+                {
+                  delete: msg.key
+                }
+              );
 
-              await sendBotMessage(chatJid, {
-                text:
-                  `⚠️ Links are not allowed here, @${senderJid.split("@")[0]}!`,
-                mentions: [senderJid]
-              });
+              await sendBotMessage(
+                chatJid,
+                {
+                  text:
+                    `⚠️ Links are not allowed here, @${senderJid.split("@")[0]}!`,
+                  mentions: [senderJid]
+                }
+              );
 
               continue;
             }
+
+            // ----------------------------------------
+            // COMMAND HANDLER
+            // ----------------------------------------
 
             if (text.startsWith(botState.prefix)) {
               if (
@@ -585,10 +630,16 @@ async function startWhatsApp(resetSession = false) {
               }
 
               const withoutPrefix =
-                text.slice(botState.prefix.length).trim();
+                text.slice(
+                  botState.prefix.length
+                ).trim();
 
-              const parts = withoutPrefix.split(/\s+/);
-              const command = (parts[0] || "").toLowerCase();
+              const parts =
+                withoutPrefix.split(/\s+/);
+
+              const command =
+                (parts[0] || "").toLowerCase();
+
               const args = parts.slice(1);
 
               await handleCommand({
@@ -606,7 +657,10 @@ async function startWhatsApp(resetSession = false) {
               continue;
             }
 
+            // ----------------------------------------
             // AI AUTO CHATBOT
+            // ----------------------------------------
+
             if (
               botState.chatbot &&
               !isOwner &&
@@ -617,51 +671,81 @@ async function startWhatsApp(resetSession = false) {
                 const url =
                   `https://text.pollinations.ai/${encodeURIComponent(text)}`;
 
-                const response = await axios.get(url, {
-                  timeout: 30000
-                });
+                const response = await axios.get(
+                  url,
+                  { timeout: 30000 }
+                );
 
                 await sendBotMessage(
                   chatJid,
-                  { text: String(response.data) },
-                  { quoted: msg }
+                  {
+                    text: String(response.data)
+                  },
+                  {
+                    quoted: msg
+                  }
                 );
               } catch (error) {
-                console.error("AI chatbot error:", error.message);
+                console.error(
+                  "AI chatbot error:",
+                  error.message
+                );
               }
             }
+
           } catch (error) {
-            console.error("Message processing error:", error.message);
+            console.error(
+              "Message processing error:",
+              error.message
+            );
           }
         }
       }
     );
+
   } catch (error) {
-    console.error("WhatsApp startup failed:", error);
+    console.error(
+      "WhatsApp startup failed:",
+      error
+    );
 
     botStatus = "Startup failed";
     sock = null;
 
     await scheduleReconnect();
+
   } finally {
     isStarting = false;
   }
 }
 
 // --------------------------------------------------
-// PUBLIC WEBSITE FILES
+// WEBSITE FILES
 // --------------------------------------------------
 
-// Serve only the public directory, never the entire project root.
-app.use(express.static(PUBLIC_DIR));
+const ROOT_DIR = process.cwd();
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+  res.sendFile(
+    path.join(ROOT_DIR, "index.html")
+  );
 });
 
 app.get("/auth.html", (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, "auth.html"));
+  res.sendFile(
+    path.join(ROOT_DIR, "auth.html")
+  );
 });
+
+app.get("/config.js", (req, res) => {
+  res.sendFile(
+    path.join(ROOT_DIR, "config.js")
+  );
+});
+
+// --------------------------------------------------
+// HEALTH CHECK
+// --------------------------------------------------
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -680,11 +764,13 @@ app.get("/health", (req, res) => {
 
 app.get("/qr", async (req, res) => {
   if (botStatus === "Connected") {
-    return res.json({ status: "Connected" });
+    return res.json({
+      status: "Connected"
+    });
   }
 
   if (!sock && !isStarting) {
-    await startWhatsApp(false);
+    await startWhatsApp();
     await delay(2500);
   }
 
@@ -703,7 +789,8 @@ app.post("/pair", async (req, res) => {
 
   if (!phoneNumber) {
     return res.status(400).json({
-      error: "Phone number with country code is required"
+      error:
+        "Phone number with country code is required"
     });
   }
 
@@ -715,14 +802,19 @@ app.post("/pair", async (req, res) => {
 
   try {
     if (!sock && !isStarting) {
-      await startWhatsApp(false);
+      await startWhatsApp();
     }
 
-    await delay(3500);
+    // Wait for socket initialization.
+
+    for (let i = 0; i < 20 && !sock; i++) {
+      await delay(500);
+    }
 
     if (!sock) {
       return res.status(503).json({
-        error: "WhatsApp connection is not ready. Try again shortly."
+        error:
+          "WhatsApp connection is not ready. Try again shortly."
       });
     }
 
@@ -730,12 +822,15 @@ app.post("/pair", async (req, res) => {
       String(phoneNumber).replace(/[^0-9]/g, "");
 
     const code =
-      await sock.requestPairingCode(cleanNumber);
+      await sock.requestPairingCode(
+        cleanNumber
+      );
 
     res.status(200).json({
       pairingCode: code,
       qr: latestQrDataUrl
     });
+
   } catch (error) {
     res.status(500).json({
       error: error.message
@@ -747,21 +842,26 @@ app.post("/pair", async (req, res) => {
 // START SERVER
 // --------------------------------------------------
 
-app.listen(PORT, "0.0.0.0", async () => {
-  console.log(`Backend running on port ${PORT}`);
-
-  if (!supabase) {
-    console.error("Supabase environment variables are missing.");
-    return;
-  }
-
-  const restored = await restoreSessionFromSupabase();
-
-  if (restored) {
-    await startWhatsApp(false);
-  } else {
+app.listen(
+  PORT,
+  "0.0.0.0",
+  async () => {
     console.log(
-      "No usable saved session. Waiting for manual pairing."
+      `Backend running on port ${PORT}`
     );
+
+    if (!supabase) {
+      console.error(
+        "Supabase environment variables are missing."
+      );
+
+      return;
+    }
+
+    // Start using the Supabase authentication store.
+    // If no session exists, WhatsApp can generate a
+    // new QR code or pairing code.
+
+    await startWhatsApp();
   }
-});
+);
