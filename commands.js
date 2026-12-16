@@ -1,6 +1,5 @@
 
 import axios from "axios";
-import QRCode from "qrcode";
 import * as baileys from "@whiskeysockets/baileys";
 import { Sticker, StickerTypes } from "wa-sticker-formatter";
 
@@ -9,7 +8,10 @@ const { downloadMediaMessage } = baileys;
 export const OWNER_NUMBER = "255762559055";
 export const OWNER_JID = `${OWNER_NUMBER}@s.whatsapp.net`;
 
-// Each customer gets a completely separate state.
+// --------------------------------------------------
+// CREATE A SEPARATE STATE FOR EACH CUSTOMER
+// --------------------------------------------------
+
 export function createBotState() {
   return {
     prefix: ".",
@@ -31,1288 +33,1330 @@ export function createBotState() {
   };
 }
 
-// Backwards compatibility for older imports.
+// Backward compatibility
 export const botState = createBotState();
 
-function formatUptime(seconds) {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  return `${h}h ${m}m ${s}s`;
+// --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
+
+const sleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
+function randomItem(items) {
+  return items[Math.floor(Math.random() * items.length)];
 }
 
-export function buildFullMenu(
-  pushName,
-  pingMs,
-  prefix,
-  state = botState
-) {
-  const now = new Date().toLocaleString("en-US", {
-    timeZone: "Africa/Dar_es_Salaam"
-  });
-
-  const uptime = formatUptime(process.uptime());
-
-  return `*Hey @${pushName || "User"}*
-╔════════◇◆◇═══════╗
-├ *❄️🌹𝐂𝐋𝐀𝐒𝐒𝐈𝐂-𝐍𝐄𝐇𝐘-𝐁𝐎𝐓🌹❄️*
-├▢👑 Creator: *Dkt.Classic Nehy*
-├▢🕐 *${now}*
-├▢⏱️ Uptime: *${uptime}*
-├▢📶 Ping: *${pingMs}ms*
-├▢🔖 Version: *v1.2.0*
-├▢📚 Commands: *68*
-├▢🔑 Prefix: *[ ${prefix} ]*
-├▢🔒 Mode: *${state.mode.toUpperCase()}*
-╚════════◇◆◇═══════╝
-
-╔═══════════════╗
-  👑 *OWNER*
-╠───────────────╣
-║ ➣ *${prefix}mode*
-║ ➣ *${prefix}settings*
-║ ➣ *${prefix}setprefix*
-║ ➣ *${prefix}delprefix*
-║ ➣ *${prefix}autoviewstatus*
-║ ➣ *${prefix}autoreactstatus*
-║ ➣ *${prefix}poststatus*
-║ ➣ *${prefix}save*
-║ ➣ *${prefix}autotyping*
-║ ➣ *${prefix}autorecording*
-║ ➣ *${prefix}autoreact*
-║ ➣ *${prefix}anticall*
-║ ➣ *${prefix}antidelete*
-║ ➣ *${prefix}chatbot*
-║ ➣ *${prefix}vv*
-║ ➣ *${prefix}addsudo*
-║ ➣ *${prefix}delsudo*
-║ ➣ *${prefix}sudolist*
-║ ➣ *${prefix}block*
-║ ➣ *${prefix}unblock*
-║ ➣ *${prefix}join*
-║ ➣ *${prefix}leavegc*
-║ ➣ *${prefix}setbotbio*
-╚═══════════════╝
-
-╔═══════════════╗
-  💻 *BOT*
-╠───────────────╣
-║ ➣ *${prefix}menu*
-║ ➣ *${prefix}owner*
-║ ➣ *${prefix}ping*
-║ ➣ *${prefix}alive*
-║ ➣ *${prefix}runtime*
-╚═══════════════╝
-
-╔═══════════════╗
-  👥 *GROUP*
-╠───────────────╣
-║ ➣ *${prefix}add*
-║ ➣ *${prefix}kick*
-║ ➣ *${prefix}promote*
-║ ➣ *${prefix}demote*
-║ ➣ *${prefix}mute*
-║ ➣ *${prefix}unmute*
-║ ➣ *${prefix}antilink*
-║ ➣ *${prefix}welcome*
-║ ➣ *${prefix}goodbye*
-║ ➣ *${prefix}poll*
-║ ➣ *${prefix}grouplink*
-║ ➣ *${prefix}revoke*
-║ ➣ *${prefix}tagall*
-║ ➣ *${prefix}hidetag*
-║ ➣ *${prefix}groupinfo*
-║ ➣ *${prefix}jid*
-║ ➣ *${prefix}delete*
-╚═══════════════╝
-
-╔═══════════════╗
-  🤖 *AI & TOOLS*
-╠───────────────╣
-║ ➣ *${prefix}ai*
-║ ➣ *${prefix}gpt*
-║ ➣ *${prefix}translate*
-║ ➣ *${prefix}weather*
-║ ➣ *${prefix}calc*
-║ ➣ *${prefix}qr*
-║ ➣ *${prefix}shorturl*
-║ ➣ *${prefix}wiki*
-║ ➣ *${prefix}base64*
-║ ➣ *${prefix}reverse*
-╚═══════════════╝
-
-╔═══════════════╗
-  🎨 *CONVERTER*
-╠───────────────╣
-║ ➣ *${prefix}sticker*
-║ ➣ *${prefix}s*
-║ ➣ *${prefix}toimg*
-╚═══════════════╝
-
-╔══════════════════╗
-  🎮 *GAMES & FUN*
-╠──────────────────╣
-║ ➣ *${prefix}riddle*
-║ ➣ *${prefix}answer*
-║ ➣ *${prefix}8ball*
-║ ➣ *${prefix}dice*
-║ ➣ *${prefix}coin*
-║ ➣ *${prefix}rps*
-║ ➣ *${prefix}truth*
-║ ➣ *${prefix}dare*
-║ ➣ *${prefix}joke*
-║ ➣ *${prefix}fact*
-║ ➣ *${prefix}quote*
-║ ➣ *${prefix}roast*
-║ ➣ *${prefix}ship*
-║ ➣ *${prefix}simp*
-║ ➣ *${prefix}animepic*
-║ ➣ *${prefix}waifu*
-╚══════════════════╝
-
-╔══════════════════╗
-        *ABOUT US*
-╠──────────────────╣
- *CLASSIC NEHY BOT ❤️‍🔥*
- Creator: *Dkt.Classic Nehy*
- Contact: *+255762559055*
- Thanks For Using Our Bot🙏
-╚══════════════════╝`;
+function safeText(value) {
+  return String(value || "").trim();
 }
 
-// Safe arithmetic parser. Does not execute JavaScript.
-function calculate(expression) {
-  const tokens = expression.match(
-    /(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%]/g
-  );
+function safeNumber(value) {
+  const number = Number(value);
 
-  if (!tokens || tokens.join("") !== expression.replace(/\s+/g, "")) {
-    throw new Error("Invalid expression");
+  if (!Number.isFinite(number)) {
+    throw new Error("Invalid number.");
   }
 
+  return number;
+}
+
+// Safe arithmetic parser. Does not use eval or Function.
+function calculate(expression) {
+  const input = expression.replace(/\s+/g, "");
   let position = 0;
 
-  function factor() {
-    const token = tokens[position++];
+  function parseExpression() {
+    let value = parseTerm();
 
-    if (token === "+") return factor();
-    if (token === "-") return -factor();
+    while (input[position] === "+" || input[position] === "-") {
+      const operator = input[position++];
 
-    if (token === "(") {
-      const value = addSub();
-      if (tokens[position++] !== ")") {
-        throw new Error("Missing closing bracket");
-      }
-      return value;
+      const next = parseTerm();
+
+      value = operator === "+"
+        ? value + next
+        : value - next;
     }
 
-    const number = Number(token);
-    if (!Number.isFinite(number)) {
-      throw new Error("Invalid number");
-    }
-
-    return number;
+    return value;
   }
 
-  function multiplyDivide() {
-    let value = factor();
+  function parseTerm() {
+    let value = parseFactor();
 
     while (
-      ["*", "/", "%"].includes(tokens[position])
+      input[position] === "*" ||
+      input[position] === "/" ||
+      input[position] === "%"
     ) {
-      const operator = tokens[position++];
-      const right = factor();
+      const operator = input[position++];
+      const next = parseFactor();
 
       if (
         (operator === "/" || operator === "%") &&
-        right === 0
+        next === 0
       ) {
-        throw new Error("Division by zero");
+        throw new Error("Division by zero.");
       }
 
-      if (operator === "*") value *= right;
-      if (operator === "/") value /= right;
-      if (operator === "%") value %= right;
+      if (operator === "*") value *= next;
+      if (operator === "/") value /= next;
+      if (operator === "%") value %= next;
     }
 
     return value;
   }
 
-  function addSub() {
-    let value = multiplyDivide();
-
-    while (
-      tokens[position] === "+" ||
-      tokens[position] === "-"
-    ) {
-      const operator = tokens[position++];
-      const right = multiplyDivide();
-
-      value = operator === "+"
-        ? value + right
-        : value - right;
+  function parseFactor() {
+    if (input[position] === "+") {
+      position++;
+      return parseFactor();
     }
 
-    return value;
+    if (input[position] === "-") {
+      position++;
+      return -parseFactor();
+    }
+
+    if (input[position] === "(") {
+      position++;
+
+      const value = parseExpression();
+
+      if (input[position] !== ")") {
+        throw new Error("Missing closing bracket.");
+      }
+
+      position++;
+
+      return value;
+    }
+
+    const match = input.slice(position).match(
+      /^(?:\d+\.?\d*|\.\d+)/
+    );
+
+    if (!match) {
+      throw new Error("Invalid mathematical expression.");
+    }
+
+    position += match[0].length;
+
+    return Number(match[0]);
   }
 
-  const result = addSub();
+  if (!input || input.length > 100) {
+    throw new Error("Expression is empty or too long.");
+  }
 
-  if (
-    position !== tokens.length ||
-    !Number.isFinite(result)
-  ) {
-    throw new Error("Invalid calculation");
+  const result = parseExpression();
+
+  if (position !== input.length || !Number.isFinite(result)) {
+    throw new Error("Invalid mathematical expression.");
   }
 
   return result;
 }
 
+// --------------------------------------------------
+// MENU
+// --------------------------------------------------
+
+export function buildFullMenu(
+  pushName = "User",
+  pingMs = 0,
+  prefix = ".",
+  state = botState
+) {
+  return `
+╭━━〔 CLASSIC NEHY BOT 〕━━╮
+┃
+┃ Welcome, ${pushName}
+┃
+┃ Status: ONLINE
+┃ Mode: ${state.mode.toUpperCase()}
+┃ Prefix: ${prefix}
+┃ Speed: ${pingMs}ms
+┃
+╰━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 GENERAL 〕━━╮
+┃ ${prefix}menu
+┃ ${prefix}help
+┃ ${prefix}ping
+┃ ${prefix}alive
+┃ ${prefix}runtime
+┃ ${prefix}owner
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 SETTINGS 〕━━╮
+┃ ${prefix}mode public/private
+┃ ${prefix}setprefix .
+┃ ${prefix}settings
+┃ ${prefix}autoviewstatus
+┃ ${prefix}autoreactstatus
+┃ ${prefix}autotyping
+┃ ${prefix}autorecording
+┃ ${prefix}autoreact
+┃ ${prefix}anticall
+┃ ${prefix}antidelete
+┃ ${prefix}chatbot
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 STATUS 〕━━╮
+┃ ${prefix}poststatus
+┃ ${prefix}vv
+┃ ${prefix}save
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 GROUP 〕━━╮
+┃ ${prefix}kick
+┃ ${prefix}add
+┃ ${prefix}promote
+┃ ${prefix}demote
+┃ ${prefix}mute
+┃ ${prefix}unmute
+┃ ${prefix}antilink
+┃ ${prefix}welcome
+┃ ${prefix}goodbye
+┃ ${prefix}poll
+┃ ${prefix}grouplink
+┃ ${prefix}revoke
+┃ ${prefix}tagall
+┃ ${prefix}hidetag
+┃ ${prefix}groupinfo
+┃ ${prefix}leavegc
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 AI & TOOLS 〕━━╮
+┃ ${prefix}ai
+┃ ${prefix}gpt
+┃ ${prefix}weather
+┃ ${prefix}calc
+┃ ${prefix}qr
+┃ ${prefix}shorturl
+┃ ${prefix}wiki
+┃ ${prefix}translate
+┃ ${prefix}base64
+┃ ${prefix}reverse
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 MEDIA 〕━━╮
+┃ ${prefix}sticker
+┃ ${prefix}s
+┃ ${prefix}toimg
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 FUN & GAMES 〕━━╮
+┃ ${prefix}8ball
+┃ ${prefix}dice
+┃ ${prefix}coin
+┃ ${prefix}rps
+┃ ${prefix}truth
+┃ ${prefix}dare
+┃ ${prefix}riddle
+┃ ${prefix}answer
+┃ ${prefix}joke
+┃ ${prefix}fact
+┃ ${prefix}quote
+┃ ${prefix}roast
+┃ ${prefix}ship
+┃ ${prefix}simp
+┃ ${prefix}waifu
+┃ ${prefix}animepic
+╰━━━━━━━━━━━━━━━━━━╯
+
+╭━━〔 PREMIUM 〕━━╮
+┃ Premium features coming soon.
+╰━━━━━━━━━━━━━━━━━━╯
+
+Powered by CLASSIC NEHY DEV
+`;
+}
+
+// --------------------------------------------------
+// COMMAND HANDLER
+// --------------------------------------------------
+
 export async function handleCommand({
   sock,
   msg,
   command,
-  args,
-  isOwner,
+  args = [],
+  isOwner = false,
+  ownerJid = OWNER_JID,
   botState: suppliedState,
-  ownerJid,
   sendBotMessage,
   setBotModeInDb,
-  logger
+  logger = console
 }) {
-  // All commands use this customer's state.
   const state = suppliedState || botState;
-  const customerOwnerJid =
-    ownerJid || sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
 
-  const chatJid = msg.key.remoteJid;
-  const isGroup = chatJid.endsWith("@g.us");
-  const senderJid = msg.key.participant || chatJid;
-  const pushName = msg.pushName || "User";
-  const p = state.prefix;
+  const from = msg.key.remoteJid;
 
-  const reply = text =>
-    sendBotMessage(
-      chatJid,
-      { text },
-      { quoted: msg }
-    );
+  const sender =
+    msg.key.participant ||
+    msg.key.remoteJid;
 
-  // ==================== BOT & MENU ====================
+  const isGroup = from.endsWith("@g.us");
 
-  if (command === "menu" || command === "help") {
-    const start = Date.now();
-    const pingMs = Math.max(1, Date.now() - start);
+  const message =
+    msg.message?.conversation ||
+    msg.message?.extendedTextMessage?.text ||
+    msg.message?.imageMessage?.caption ||
+    "";
 
-    return sendBotMessage(chatJid, {
-      text: buildFullMenu(pushName, pingMs, p, state),
-      mentions: [senderJid]
+  const quoted =
+    msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+
+  const reply = async text => {
+    return sendBotMessage(from, String(text), {
+      quoted: msg
     });
-  }
+  };
 
-  if (command === "ping") {
-    const start = Date.now();
-    const sent = await reply("🏓 Pinging...");
-    const latency = Date.now() - start;
+  const argText = args.join(" ");
 
-    return sock.sendMessage(chatJid, {
-      text:
-        `🏓 *Pong!*\n` +
-        `⚡ Speed: *${latency}ms*\n` +
-        `🔒 Mode: *${state.mode.toUpperCase()}*`,
-      edit: sent.key
-    });
-  }
+  const isAdmin = async () => {
+    if (!isGroup) return false;
 
-  if (command === "alive" || command === "runtime") {
-    return reply(
-      `❄️ *CLASSIC NEHY BOT IS ALIVE!*\n\n` +
-      `👑 *Owner:* WhatsApp account connected\n` +
-      `⏱️ *Uptime:* ${formatUptime(process.uptime())}\n` +
-      `🔒 *Mode:* ${state.mode.toUpperCase()}\n` +
-      `🔑 *Prefix:* ${p}`
-    );
-  }
+    const metadata = await sock.groupMetadata(from);
 
-  if (command === "owner") {
-    const vcard =
-      "BEGIN:VCARD\n" +
-      "VERSION:3.0\n" +
-      "FN:Dkt.Classic Nehy\n" +
-      "ORG:CLASSIC NEHY BOT;\n" +
-      `TEL;type=CELL;type=VOICE;waid=${OWNER_NUMBER}:+${OWNER_NUMBER}\n` +
-      "END:VCARD";
-
-    await sock.sendMessage(
-      chatJid,
-      {
-        contacts: {
-          displayName: "Dkt.Classic Nehy",
-          contacts: [{ vcard }]
-        }
-      },
-      { quoted: msg }
+    const participant = metadata.participants.find(
+      item => item.id === sender
     );
 
-    return reply(
-      `👑 *PLATFORM CREATOR CONTACT*\n\n` +
-      `• *Name:* Dkt.Classic Nehy\n` +
-      `• *WhatsApp:* +${OWNER_NUMBER}\n` +
-      `• *Direct Chat:* https://wa.me/${OWNER_NUMBER}`
+    return Boolean(
+      participant?.admin ||
+      participant?.isAdmin ||
+      participant?.isSuperAdmin
     );
-  }
+  };
 
-  // ==================== OWNER CONTROLS ====================
-
-  if (command === "mode") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const choice = (args[0] || "").toLowerCase();
-
-    if (!["public", "private"].includes(choice)) {
-      return reply(
-        `Usage: *${p}mode public* or *${p}mode private*\n` +
-        `Current mode: *${state.mode.toUpperCase()}*`
-      );
-    }
-
-    state.mode = choice;
-
-    if (setBotModeInDb) {
-      await setBotModeInDb(choice);
-    }
-
-    return reply(`✅ Bot mode set to *${choice.toUpperCase()}*.`);
-  }
-
-  if (command === "setprefix") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    if (!args[0] || args[0].length > 3) {
-      return reply(`Usage: *${p}setprefix !*`);
-    }
-
-    state.prefix = args[0];
-    return reply(`✅ Prefix changed to *${state.prefix}*`);
-  }
-
-  if (command === "delprefix") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    state.prefix = ".";
-    return reply("✅ Prefix reset to default ( *.* )");
-  }
-
-  if (command === "settings") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    return reply(
-      `⚙️ *CLASSIC NEHY BOT SETTINGS*\n\n` +
-      `• *Mode:* ${state.mode.toUpperCase()}\n` +
-      `• *Prefix:* ${state.prefix}\n` +
-      `• *AutoViewStatus:* ${state.autoviewstatus ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AutoReactStatus:* ${state.autoreactstatus ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AutoTyping:* ${state.autotyping ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AutoRecording:* ${state.autorecording ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AutoReact:* ${state.autoreact ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AntiCall:* ${state.anticall ? "ON ✅" : "OFF ❌"}\n` +
-      `• *AntiDelete:* ${state.antidelete ? "ON ✅" : "OFF ❌"}\n` +
-      `• *Chatbot:* ${state.chatbot ? "ON ✅" : "OFF ❌"}`
-    );
-  }
-
-  const toggles = [
-    "autoviewstatus",
-    "autoreactstatus",
-    "autotyping",
-    "autorecording",
-    "autoreact",
-    "anticall",
-    "antidelete",
-    "chatbot"
-  ];
-
-  if (toggles.includes(command)) {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const val = (args[0] || "").toLowerCase();
-
-    if (!["on", "off"].includes(val)) {
-      return reply(`Usage: *${p}${command} on* or *${p}${command} off*`);
-    }
-
-    state[command] = val === "on";
-
-    return reply(
-      `✅ *${command.toUpperCase()}* is now *${val.toUpperCase()}*.`
-    );
-  }
-
-  if (command === "poststatus") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const statusText = args.join(" ");
-
-    if (!statusText) {
-      return reply(`Usage: *${p}poststatus Hello from CLASSIC NEHY BOT!*`);
-    }
-
-    await sock.sendMessage(
-      "status@broadcast",
-      { text: statusText },
-      { backgroundColor: "#0b1020", font: 1 }
-    );
-
-    return reply("✅ Posted text status to your WhatsApp Status!");
-  }
-
-  if (command === "save") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const quoted =
-      msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-
-    if (!quoted) {
-      return reply(`Reply to a status image or video with *${p}save*`);
-    }
-
-    try {
-      const buffer = await downloadMediaMessage(
-        { message: quoted },
-        "buffer",
-        {},
-        { logger }
-      );
-
-      if (quoted.imageMessage) {
-        return sock.sendMessage(
-          customerOwnerJid,
-          { image: buffer, caption: "📥 Saved Status" }
-        );
-      }
-
-      if (quoted.videoMessage) {
-        return sock.sendMessage(
-          customerOwnerJid,
-          { video: buffer, caption: "📥 Saved Status" }
-        );
-      }
-
-      return reply("❌ Only image or video statuses can be saved.");
-    } catch (error) {
-      return reply("❌ Failed to save status: " + error.message);
-    }
-  }
-
-  if (command === "addsudo" || command === "delsudo") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const target =
-      msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
-      msg.message?.extendedTextMessage?.contextInfo?.participant ||
-      (
-        args[0]
-          ? args[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
-          : null
-      );
-
-    if (!target) {
-      return reply(`Tag, reply to, or enter a number: *${p}${command} 2557...*`);
-    }
-
-    if (command === "addsudo") {
-      state.sudoUsers.add(target);
-      return reply(`✅ Added @${target.split("@")[0]} to Sudo users.`);
-    }
-
-    state.sudoUsers.delete(target);
-    return reply(`✅ Removed @${target.split("@")[0]} from Sudo users.`);
-  }
-
-  if (command === "sudolist") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const list = Array.from(state.sudoUsers);
-
-    if (!list.length) {
-      return reply("📋 Sudo list is currently empty.");
-    }
-
-    return reply(
-      "👑 *SUDO USERS:*\n" +
-      list.map(user => `• @${user.split("@")[0]}`).join("\n")
-    );
-  }
-
-  if (command === "setbotbio") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const bio = args.join(" ");
-
-    if (!bio) {
-      return reply(`Usage: *${p}setbotbio Powered by CLASSIC NEHY BOT*`);
-    }
-
-    await sock.updateProfileStatus(bio);
-    return reply("✅ WhatsApp bio updated!");
-  }
-
-  if (command === "join") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const link = args[0] || "";
-    const match = link.match(
-      /chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/
-    );
-
-    if (!match) {
-      return reply(`Usage: *${p}join https://chat.whatsapp.com/...*`);
-    }
-
-    await sock.groupAcceptInvite(match[1]);
-    return reply("✅ Joined the group!");
-  }
-
-  if (command === "leavegc") {
-    if (!isOwner || !isGroup) {
-      return reply("❌ Owner only in groups.");
-    }
-
-    await reply("👋 Goodbye! Leaving group...");
-    return sock.groupLeave(chatJid);
-  }
-
-  if (command === "block" || command === "unblock") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const target =
-      msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
-      msg.message?.extendedTextMessage?.contextInfo?.participant ||
-      (
-        args[0]
-          ? args[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
-          : null
-      );
-
-    if (!target) {
-      return reply(`Tag, reply to, or enter a number: *${p}${command} 2557...*`);
-    }
-
-    await sock.updateBlockStatus(target, command);
-
-    return reply(
-      `✅ Successfully ${command}ed @${target.split("@")[0]}`
-    );
-  }
-
-  if (command === "vv") {
-    if (!isOwner) return reply("❌ Owner only command.");
-
-    const quoted =
-      msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-
-    const viewOnce =
-      quoted?.viewOnceMessageV2?.message ||
-      quoted?.viewOnceMessage?.message ||
-      quoted;
-
-    if (!viewOnce?.imageMessage && !viewOnce?.videoMessage) {
-      return reply(`Reply to a View-Once photo or video with *${p}vv*`);
-    }
-
-    const buffer = await downloadMediaMessage(
-      { message: viewOnce },
-      "buffer",
-      {},
-      { logger }
-    );
-
-    if (viewOnce.imageMessage) {
-      return sock.sendMessage(chatJid, {
-        image: buffer,
-        caption: "🔓 View-Once Recovered"
-      });
-    }
-
-    if (viewOnce.videoMessage) {
-      return sock.sendMessage(chatJid, {
-        video: buffer,
-        caption: "🔓 View-Once Recovered"
-      });
-    }
-  }
-
-  // ==================== GROUP COMMANDS ====================
-
-  const groupCommands = [
-    "kick", "add", "promote", "demote",
-    "mute", "unmute", "antilink", "welcome",
-    "goodbye", "poll", "grouplink", "revoke",
-    "tagall", "hidetag", "groupinfo", "delete"
-  ];
-
-  if (groupCommands.includes(command)) {
+  const requireAdmin = async () => {
     if (!isGroup) {
-      return reply("❌ This command only works in groups.");
+      await reply("This command only works in groups.");
+      return false;
     }
 
-    const meta = await sock.groupMetadata(chatJid);
-
-    const admins = meta.participants
-      .filter(user => user.admin)
-      .map(user => user.id);
-
-    const isSenderAdmin =
-      admins.includes(senderJid) || isOwner;
-
-    if (!isSenderAdmin) {
-      return reply("❌ Group Admins only.");
+    if (!await isAdmin()) {
+      await reply("Only group administrators can use this command.");
+      return false;
     }
 
-    if (command === "mute") {
-      await sock.groupSettingUpdate(chatJid, "announcement");
-      return reply("🔒 Group muted. Only admins can send messages.");
-    }
+    return true;
+  };
 
-    if (command === "unmute") {
-      await sock.groupSettingUpdate(chatJid, "not_announcement");
-      return reply("🔓 Group unmuted. Everyone can send messages.");
-    }
+  const getMention = () => {
+    const context =
+      msg.message?.extendedTextMessage?.contextInfo;
 
-    if (command === "antilink") {
-      const opt = (args[0] || "").toLowerCase();
+    return (
+      context?.mentionedJid?.[0] ||
+      context?.participant ||
+      null
+    );
+  };
 
-      if (opt === "on") {
-        state.antilinkGroups.add(chatJid);
-        return reply("🛡️ *Anti-Link* enabled for this group.");
+  const mentioned =
+    getMention();
+
+  const toggle = async (key, label) => {
+    state[key] = !state[key];
+
+    await reply(
+      `${label}: ${state[key] ? "ON" : "OFF"}`
+    );
+  };
+
+  try {
+    switch (command) {
+
+      // --------------------------------------------
+      // GENERAL
+      // --------------------------------------------
+
+      case "menu":
+      case "help": {
+        const start = Date.now();
+
+        await reply(
+          buildFullMenu(
+            msg.pushName || "User",
+            Date.now() - start,
+            state.prefix,
+            state
+          )
+        );
+
+        break;
       }
 
-      if (opt === "off") {
-        state.antilinkGroups.delete(chatJid);
-        return reply("🛡️ *Anti-Link* disabled for this group.");
-      }
+      case "ping":
+        await reply(
+          `Pong! ${Date.now() - msg.messageTimestamp * 1000 || 0}ms`
+        );
+        break;
 
-      return reply(`Usage: *${p}antilink on* or *${p}antilink off*`);
-    }
+      case "alive":
+        await reply(
+          "CLASSIC NEHY BOT is online and working."
+        );
+        break;
 
-    if (command === "welcome") {
-      const opt = (args[0] || "").toLowerCase();
+      case "runtime":
+        await reply(
+          `Bot is running.\nMode: ${state.mode}\nPrefix: ${state.prefix}`
+        );
+        break;
 
-      if (opt === "on") {
-        state.welcomeGroups.add(chatJid);
-        return reply("👋 *Welcome messages* enabled for this group.");
-      }
+      case "owner":
+        await reply(
+          `Platform creator/support:\nhttps://wa.me/${OWNER_NUMBER}`
+        );
+        break;
 
-      if (opt === "off") {
-        state.welcomeGroups.delete(chatJid);
-        return reply("👋 *Welcome messages* disabled for this group.");
-      }
+      // --------------------------------------------
+      // SETTINGS
+      // --------------------------------------------
 
-      return reply(`Usage: *${p}welcome on* or *${p}welcome off*`);
-    }
-
-    if (command === "goodbye") {
-      const opt = (args[0] || "").toLowerCase();
-
-      if (opt === "on") {
-        state.goodbyeGroups.add(chatJid);
-        return reply("🚪 *Goodbye messages* enabled for this group.");
-      }
-
-      if (opt === "off") {
-        state.goodbyeGroups.delete(chatJid);
-        return reply("🚪 *Goodbye messages* disabled for this group.");
-      }
-
-      return reply(`Usage: *${p}goodbye on* or *${p}goodbye off*`);
-    }
-
-    if (command === "poll") {
-      const parts = args.join(" ")
-        .split("|")
-        .map(value => value.trim())
-        .filter(Boolean);
-
-      if (parts.length < 3) {
-        return reply(`Usage: *${p}poll Question? | Option 1 | Option 2*`);
-      }
-
-      return sock.sendMessage(chatJid, {
-        poll: {
-          name: parts[0],
-          values: parts.slice(1),
-          selectableCount: 1
+      case "mode": {
+        if (!isOwner) {
+          await reply("Only your connected account owner can change this.");
+          break;
         }
-      });
-    }
 
-    if (command === "delete") {
-      const ctx =
-        msg.message?.extendedTextMessage?.contextInfo;
+        const mode = (args[0] || "").toLowerCase();
 
-      if (!ctx?.stanzaId) {
-        return reply(`Reply to a message with *${p}delete*`);
+        if (!["public", "private"].includes(mode)) {
+          await reply("Usage: .mode public or .mode private");
+          break;
+        }
+
+        await setBotModeInDb(mode);
+
+        await reply(`Bot mode changed to ${mode}.`);
+
+        break;
       }
 
-      return sock.sendMessage(chatJid, {
-        delete: {
-          remoteJid: chatJid,
-          fromMe:
-            ctx.participant ===
-            sock.user?.id?.split(":")[0] + "@s.whatsapp.net",
-          id: ctx.stanzaId,
-          participant: ctx.participant
+      case "setprefix": {
+        if (!isOwner) {
+          await reply("Owner only.");
+          break;
         }
-      });
-    }
 
-    if (command === "grouplink") {
-      const code = await sock.groupInviteCode(chatJid);
-      return reply(`🔗 *Group Link:*\nhttps://chat.whatsapp.com/${code}`);
-    }
+        if (!args[0] || args[0].length > 5) {
+          await reply("Usage: .setprefix !");
+          break;
+        }
 
-    if (command === "revoke") {
-      await sock.groupRevokeInvite(chatJid);
-      return reply("✅ Group invite link reset!");
-    }
+        state.prefix = args[0];
 
-    if (command === "groupinfo") {
-      return reply(
-        `👥 *GROUP INFO*\n` +
-        `• *Name:* ${meta.subject}\n` +
-        `• *Members:* ${meta.participants.length}\n` +
-        `• *Admins:* ${admins.length}\n` +
-        `• *Description:* ${meta.desc || "None"}`
-      );
-    }
+        await reply(`Prefix changed to ${state.prefix}`);
 
-    if (command === "hidetag") {
-      const text = args.join(" ") || "📢 Attention everyone!";
-      const mentions = meta.participants.map(user => user.id);
+        break;
+      }
 
-      return sock.sendMessage(chatJid, {
-        text,
-        mentions
-      });
-    }
+      case "delprefix":
+        if (!isOwner) {
+          await reply("Owner only.");
+          break;
+        }
 
-    if (command === "tagall") {
-      const msgText = args.join(" ") || "📢 Group Tag";
-      const mentions = meta.participants.map(user => user.id);
+        state.prefix = ".";
 
-      const list = mentions
-        .map(user => `• @${user.split("@")[0]}`)
-        .join("\n");
+        await reply("Prefix reset to .");
 
-      return sock.sendMessage(chatJid, {
-        text: `*${msgText}*\n\n${list}`,
-        mentions
-      });
-    }
+        break;
 
-    const target =
-      msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] ||
-      msg.message?.extendedTextMessage?.contextInfo?.participant ||
-      (
-        args[0]
-          ? args[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
-          : null
-      );
+      case "settings":
+        await reply(`
+CLASSIC NEHY SETTINGS
 
-    if (!target) {
-      return reply("Tag or reply to a member first.");
-    }
+Mode: ${state.mode}
+Prefix: ${state.prefix}
 
-    if (command === "kick") {
-      await sock.groupParticipantsUpdate(chatJid, [target], "remove");
-      return reply(`👢 Removed @${target.split("@")[0]}`);
-    }
+Auto View Status: ${state.autoviewstatus}
+Auto React Status: ${state.autoreactstatus}
+Auto Typing: ${state.autotyping}
+Auto Recording: ${state.autorecording}
+Auto React: ${state.autoreact}
+Anti Call: ${state.anticall}
+Anti Delete: ${state.antidelete}
+Chatbot: ${state.chatbot}
+`);
+        break;
 
-    if (command === "add") {
-      await sock.groupParticipantsUpdate(chatJid, [target], "add");
-      return reply(`➕ Added @${target.split("@")[0]}`);
-    }
+      case "autoviewstatus":
+        await toggle("autoviewstatus", "Auto View Status");
+        break;
 
-    if (command === "promote") {
-      await sock.groupParticipantsUpdate(chatJid, [target], "promote");
-      return reply(`⬆️ Promoted @${target.split("@")[0]} to Admin`);
-    }
+      case "autoreactstatus":
+        await toggle("autoreactstatus", "Auto React Status");
+        break;
 
-    if (command === "demote") {
-      await sock.groupParticipantsUpdate(chatJid, [target], "demote");
-      return reply(`⬇️ Demoted @${target.split("@")[0]}`);
-    }
-  }
+      case "autotyping":
+        await toggle("autotyping", "Auto Typing");
+        break;
 
-  if (command === "jid") {
-    return reply(`🆔 *Chat JID:* ${chatJid}`);
-  }
+      case "autorecording":
+        await toggle("autorecording", "Auto Recording");
+        break;
 
-  // ==================== AI & TOOLS ====================
+      case "autoreact":
+        await toggle("autoreact", "Auto React");
+        break;
 
-  if (command === "ai" || command === "gpt") {
-    const prompt = args.join(" ");
+      case "anticall":
+        await toggle("anticall", "Anti Call");
+        break;
 
-    if (!prompt) {
-      return reply(`Ask something: *${p}ai Explain computing*`);
-    }
+      case "antidelete":
+        await toggle("antidelete", "Anti Delete");
+        break;
 
-    try {
-      if (process.env.GEMINI_API_KEY) {
+      case "chatbot":
+        await toggle("chatbot", "Chatbot");
+        break;
+
+      // --------------------------------------------
+      // STATUS
+      // --------------------------------------------
+
+      case "poststatus":
+        if (!argText) {
+          await reply("Usage: .poststatus Your message");
+          break;
+        }
+
+        await sock.sendMessage("status@broadcast", {
+          text: argText
+        });
+
+        await reply("Status posted.");
+        break;
+
+      case "save": {
+        if (!quoted) {
+          await reply("Reply to a media message.");
+          break;
+        }
+
+        const buffer = await downloadMediaMessage(
+          {
+            key: msg.message.extendedTextMessage.contextInfo.stanzaId
+              ? {
+                  remoteJid: from,
+                  id: msg.message.extendedTextMessage.contextInfo.stanzaId,
+                  participant: sender
+                }
+              : msg.key,
+            message: quoted
+          },
+          "buffer",
+          {},
+          {
+            logger
+          }
+        );
+
+        if (!ownerJid) {
+          await reply("Your connected WhatsApp number is unavailable.");
+          break;
+        }
+
+        await sock.sendMessage(ownerJid, {
+          document: buffer,
+          fileName: "saved-media",
+          mimetype: "application/octet-stream"
+        });
+
+        await reply("Media sent to your connected account.");
+        break;
+      }
+
+      case "vv":
+        await reply(
+          "Reply to a view-once message with .vv. View-once recovery depends on the message format and may not be available."
+        );
+        break;
+
+      // --------------------------------------------
+      // SUDO
+      // --------------------------------------------
+
+      case "addsudo":
+        if (!isOwner) {
+          await reply("Owner only.");
+          break;
+        }
+
+        if (!mentioned) {
+          await reply("Mention a user.");
+          break;
+        }
+
+        state.sudoUsers.add(mentioned);
+
+        await reply("User added to your sudo list.");
+        break;
+
+      case "delsudo":
+        if (!isOwner) {
+          await reply("Owner only.");
+          break;
+        }
+
+        if (!mentioned) {
+          await reply("Mention a user.");
+          break;
+        }
+
+        state.sudoUsers.delete(mentioned);
+
+        await reply("User removed from your sudo list.");
+        break;
+
+      case "sudolist":
+        await reply(
+          state.sudoUsers.size
+            ? [...state.sudoUsers].join("\n")
+            : "Your sudo list is empty."
+        );
+        break;
+
+      // --------------------------------------------
+      // GROUP COMMANDS
+      // --------------------------------------------
+
+      case "kick":
+      case "remove": {
+        if (!await requireAdmin()) break;
+
+        if (!mentioned) {
+          await reply("Mention the member to remove.");
+          break;
+        }
+
+        await sock.groupParticipantsUpdate(
+          from,
+          [mentioned],
+          "remove"
+        );
+
+        await reply("Member removed.");
+        break;
+      }
+
+      case "add": {
+        if (!await requireAdmin()) break;
+
+        const number = args[0]?.replace(/\D/g, "");
+
+        if (!number) {
+          await reply("Usage: .add 255XXXXXXXXX");
+          break;
+        }
+
+        await sock.groupParticipantsUpdate(
+          from,
+          [`${number}@s.whatsapp.net`],
+          "add"
+        );
+
+        await reply("Add request processed.");
+        break;
+      }
+
+      case "promote":
+      case "demote": {
+        if (!await requireAdmin()) break;
+
+        if (!mentioned) {
+          await reply("Mention a member.");
+          break;
+        }
+
+        await sock.groupParticipantsUpdate(
+          from,
+          [mentioned],
+          command === "promote" ? "promote" : "demote"
+        );
+
+        await reply(`${command} completed.`);
+        break;
+      }
+
+      case "mute":
+      case "unmute": {
+        if (!await requireAdmin()) break;
+
+        await sock.groupSettingUpdate(
+          from,
+          command === "mute"
+            ? "announcement"
+            : "not_announcement"
+        );
+
+        await reply(
+          command === "mute"
+            ? "Group muted."
+            : "Group unmuted."
+        );
+
+        break;
+      }
+
+      case "antilink":
+      case "welcome":
+      case "goodbye": {
+        if (!await requireAdmin()) break;
+
+        const collection =
+          command === "antilink"
+            ? state.antilinkGroups
+            : command === "welcome"
+              ? state.welcomeGroups
+              : state.goodbyeGroups;
+
+        if (collection.has(from)) {
+          collection.delete(from);
+        } else {
+          collection.add(from);
+        }
+
+        await reply(
+          `${command}: ${collection.has(from) ? "ON" : "OFF"}`
+        );
+
+        break;
+      }
+
+      case "poll": {
+        if (!isGroup) {
+          await reply("Groups only.");
+          break;
+        }
+
+        const question = args.join(" ");
+
+        if (!question) {
+          await reply("Usage: .poll Your question");
+          break;
+        }
+
+        await sock.sendMessage(from, {
+          poll: {
+            name: question,
+            values: ["Yes", "No"],
+            selectableCount: 1
+          }
+        });
+
+        break;
+      }
+
+      case "grouplink": {
+        if (!isGroup) {
+          await reply("Groups only.");
+          break;
+        }
+
+        const code = await sock.groupInviteCode(from);
+
+        await reply(
+          `https://chat.whatsapp.com/${code}`
+        );
+
+        break;
+      }
+
+      case "revoke": {
+        if (!await requireAdmin()) break;
+
+        await sock.groupRevokeInvite(from);
+
+        await reply("Group invite link reset.");
+        break;
+      }
+
+      case "tagall":
+      case "hidetag": {
+        if (!isGroup) {
+          await reply("Groups only.");
+          break;
+        }
+
+        if (!await requireAdmin()) break;
+
+        const metadata = await sock.groupMetadata(from);
+
+        const participants =
+          metadata.participants.map(p => p.id);
+
+        await sock.sendMessage(from, {
+          text: argText || "Attention everyone!",
+          mentions: participants
+        });
+
+        break;
+      }
+
+      case "groupinfo": {
+        if (!isGroup) {
+          await reply("Groups only.");
+          break;
+        }
+
+        const metadata = await sock.groupMetadata(from);
+
+        await reply(`
+GROUP INFORMATION
+
+Name: ${metadata.subject}
+Members: ${metadata.participants.length}
+Description: ${metadata.desc || "None"}
+`);
+        break;
+      }
+
+      case "leavegc":
+      case "leave":
+        if (!isGroup) {
+          await reply("This command only works in groups.");
+          break;
+        }
+
+        if (!isOwner) {
+          await reply("Owner only.");
+          break;
+        }
+
+        await reply("Leaving group.");
+
+        await sock.groupLeave(from);
+        break;
+
+      case "jid":
+        await reply(`JID: ${from}`);
+        break;
+
+      // --------------------------------------------
+      // AI
+      // --------------------------------------------
+
+      case "ai":
+      case "gpt": {
+        if (!argText) {
+          await reply("Usage: .ai Ask me something");
+          break;
+        }
+
+        if (!process.env.GEMINI_API_KEY) {
+          await reply("AI service is not configured.");
+          break;
+        }
+
         const response = await axios.post(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
           {
             contents: [{
-              parts: [{ text: prompt }]
+              parts: [{
+                text: argText
+              }]
             }]
           },
           {
-            params: {
-              key: process.env.GEMINI_API_KEY
-            },
             timeout: 30000
           }
         );
 
         const answer =
-          response.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-          "No response.";
+          response.data?.candidates?.[0]?.content?.parts
+            ?.map(part => part.text || "")
+            .join("\n") ||
+          "No answer received.";
 
-        return reply(`🤖 *AI:*\n\n${answer}`);
+        await reply(answer);
+
+        break;
       }
 
-      const response = await axios.get(
-        `https://text.pollinations.ai/${encodeURIComponent(prompt)}`,
-        { timeout: 30000 }
-      );
+      // --------------------------------------------
+      // WEATHER
+      // --------------------------------------------
 
-      return reply(`🤖 *AI:*\n\n${response.data}`);
-    } catch (error) {
-      return reply("❌ AI error: " + error.message);
-    }
-  }
-
-  if (command === "weather") {
-    const city = args.join(" ") || "Dar es Salaam";
-
-    try {
-      const response = await axios.get(
-        `https://wttr.in/${encodeURIComponent(city)}?format=3`,
-        { timeout: 15000 }
-      );
-
-      return reply(`🌦️ *Weather:* ${response.data}`);
-    } catch {
-      return reply("❌ Could not fetch weather for that location.");
-    }
-  }
-
-  if (command === "calc") {
-    const expression = args.join(" ");
-
-    if (!expression) {
-      return reply(`Usage: *${p}calc 25 * 4 + 10*`);
-    }
-
-    try {
-      const result = calculate(expression);
-
-      return reply(
-        `🧮 *Result:* ${expression} = *${result}*`
-      );
-    } catch {
-      return reply("❌ Invalid math expression.");
-    }
-  }
-
-  if (command === "qr") {
-    const data = args.join(" ");
-
-    if (!data) {
-      return reply(`Usage: *${p}qr https://google.com*`);
-    }
-
-    const buffer = await QRCode.toBuffer(data);
-
-    return sock.sendMessage(chatJid, {
-      image: buffer,
-      caption: `📱 QR Code for: ${data}`
-    });
-  }
-
-  if (command === "shorturl") {
-    const url = args[0];
-
-    if (!url) {
-      return reply(`Usage: *${p}shorturl https://example.com*`);
-    }
-
-    try {
-      const response = await axios.get(
-        "https://tinyurl.com/api-create.php",
-        {
-          params: { url },
-          timeout: 15000
+      case "weather": {
+        if (!argText) {
+          await reply("Usage: .weather Dar es Salaam");
+          break;
         }
-      );
 
-      return reply(`🔗 *Short URL:* ${response.data}`);
-    } catch {
-      return reply("❌ Failed to shorten URL.");
-    }
-  }
+        const response = await axios.get(
+          `https://wttr.in/${encodeURIComponent(argText)}?format=3`,
+          {
+            timeout: 15000
+          }
+        );
 
-  if (command === "wiki") {
-    const query = args.join(" ");
+        await reply(response.data);
+        break;
+      }
 
-    if (!query) {
-      return reply(`Usage: *${p}wiki Tanzania*`);
-    }
+      // --------------------------------------------
+      // CALCULATOR
+      // --------------------------------------------
 
-    try {
-      const response = await axios.get(
-        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`,
-        { timeout: 15000 }
-      );
+      case "calc":
+      case "calculate": {
+        const result = calculate(argText);
 
-      return reply(
-        `📚 *${response.data.title}*\n\n` +
-        `${response.data.extract || "No summary available."}`
-      );
-    } catch {
-      return reply("❌ No Wikipedia article found.");
-    }
-  }
+        await reply(`Result: ${result}`);
+        break;
+      }
 
-  if (command === "translate" || command === "tr") {
-    const lang = args[0];
-    const text = args.slice(1).join(" ");
+      // --------------------------------------------
+      // QR CODE
+      // --------------------------------------------
 
-    if (!lang || !text) {
-      return reply(`Usage: *${p}translate sw Hello how are you*`);
-    }
+      case "qr": {
+        if (!argText) {
+          await reply("Usage: .qr Your text");
+          break;
+        }
 
-    try {
-      const response = await axios.get(
-        "https://api.mymemory.translated.net/get",
-        {
-          params: {
-            q: text,
-            langpair: `en|${lang}`
+        const buffer = await import("qrcode").then(
+          module => module.toBuffer(argText)
+        );
+
+        await sock.sendMessage(from, {
+          image: buffer,
+          caption: "Generated QR code."
+        }, {
+          quoted: msg
+        });
+
+        break;
+      }
+
+      // --------------------------------------------
+      // SHORT URL
+      // --------------------------------------------
+
+      case "shorturl": {
+        if (!argText) {
+          await reply("Usage: .shorturl https://example.com");
+          break;
+        }
+
+        const url = new URL(args[0]);
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+          throw new Error("Only HTTP and HTTPS links are supported.");
+        }
+
+        const response = await axios.get(
+          "https://tinyurl.com/api-create.php",
+          {
+            params: {
+              url: url.toString()
+            },
+            timeout: 15000
+          }
+        );
+
+        await reply(response.data);
+        break;
+      }
+
+      // --------------------------------------------
+      // WIKIPEDIA
+      // --------------------------------------------
+
+      case "wiki": {
+        if (!argText) {
+          await reply("Usage: .wiki Tanzania");
+          break;
+        }
+
+        const response = await axios.get(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(argText)}`,
+          {
+            timeout: 15000
+          }
+        );
+
+        await reply(
+          `${response.data.title}\n\n${response.data.extract || "No summary found."}`
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // TRANSLATE
+      // --------------------------------------------
+
+      case "translate": {
+        if (args.length < 2) {
+          await reply("Usage: .translate sw Hello");
+          break;
+        }
+
+        const language = args[0];
+        const text = args.slice(1).join(" ");
+
+        const response = await axios.get(
+          "https://api.mymemory.translated.net/get",
+          {
+            params: {
+              q: text,
+              langpair: `en|${language}`
+            },
+            timeout: 15000
+          }
+        );
+
+        await reply(
+          response.data.responseData.translatedText
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // BASE64
+      // --------------------------------------------
+
+      case "base64":
+        await reply(
+          Buffer.from(argText, "utf8").toString("base64")
+        );
+        break;
+
+      // --------------------------------------------
+      // REVERSE
+      // --------------------------------------------
+
+      case "reverse":
+        await reply(
+          [...argText].reverse().join("")
+        );
+        break;
+
+      // --------------------------------------------
+      // STICKER
+      // --------------------------------------------
+
+      case "sticker":
+      case "s": {
+        const quotedMessage =
+          msg.message?.extendedTextMessage?.contextInfo
+            ?.quotedMessage;
+
+        const source = quotedMessage || msg.message;
+
+        if (
+          !source.imageMessage &&
+          !source.videoMessage
+        ) {
+          await reply("Send or reply to an image or short video.");
+          break;
+        }
+
+        const mediaMessage = {
+          key: msg.key,
+          message: source
+        };
+
+        const buffer = await downloadMediaMessage(
+          mediaMessage,
+          "buffer",
+          {},
+          {
+            logger
+          }
+        );
+
+        const sticker = new Sticker(buffer, {
+          pack: "CLASSIC NEHY",
+          author: "CLASSIC NEHY DEV",
+          type: StickerTypes.FULL,
+          quality: 70
+        });
+
+        await sock.sendMessage(from, {
+          sticker: await sticker.toBuffer()
+        }, {
+          quoted: msg
+        });
+
+        break;
+      }
+
+      // --------------------------------------------
+      // DICE
+      // --------------------------------------------
+
+      case "dice":
+        await reply(`🎲 ${1 + Math.floor(Math.random() * 6)}`);
+        break;
+
+      case "coin":
+        await reply(randomItem(["Heads 🪙", "Tails 🪙"]));
+        break;
+
+      case "8ball":
+        await reply(randomItem([
+          "Yes.",
+          "No.",
+          "Maybe.",
+          "Definitely.",
+          "Ask again later.",
+          "It looks promising."
+        ]));
+        break;
+
+      // --------------------------------------------
+      // ROCK PAPER SCISSORS
+      // --------------------------------------------
+
+      case "rps": {
+        const choices = ["rock", "paper", "scissors"];
+
+        const user = (args[0] || "").toLowerCase();
+
+        if (!choices.includes(user)) {
+          await reply("Usage: .rps rock/paper/scissors");
+          break;
+        }
+
+        const bot = randomItem(choices);
+
+        let result;
+
+        if (user === bot) {
+          result = "Draw!";
+        } else if (
+          (user === "rock" && bot === "scissors") ||
+          (user === "paper" && bot === "rock") ||
+          (user === "scissors" && bot === "paper")
+        ) {
+          result = "You win!";
+        } else {
+          result = "Bot wins!";
+        }
+
+        await reply(
+          `You: ${user}\nBot: ${bot}\n${result}`
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // TRUTH & DARE
+      // --------------------------------------------
+
+      case "truth":
+        await reply(randomItem([
+          "What is one goal you want to achieve?",
+          "What is your favourite memory?",
+          "What skill would you like to learn?",
+          "What makes you happy?",
+          "What is something you are proud of?"
+        ]));
+        break;
+
+      case "dare":
+        await reply(randomItem([
+          "Say something positive about yourself.",
+          "Share your favourite motivational quote.",
+          "Tell everyone one thing you appreciate.",
+          "Describe your dream project."
+        ]));
+        break;
+
+      // --------------------------------------------
+      // RIDDLES
+      // --------------------------------------------
+
+      case "riddle": {
+        const riddles = [
+          {
+            question: "What has keys but cannot open locks?",
+            answer: "keyboard"
           },
-          timeout: 15000
+          {
+            question: "What gets wetter as it dries?",
+            answer: "towel"
+          },
+          {
+            question: "What has a face and two hands but no arms?",
+            answer: "clock"
+          }
+        ];
+
+        const selected = randomItem(riddles);
+
+        state.riddles.set(from, selected);
+
+        await reply(selected.question);
+
+        break;
+      }
+
+      case "answer": {
+        const selected = state.riddles.get(from);
+
+        if (!selected) {
+          await reply("Start a riddle using .riddle");
+          break;
         }
-      );
 
-      return reply(
-        `🌐 *Translation (${lang}):*\n` +
-        `${response.data.responseData.translatedText}`
-      );
-    } catch {
-      return reply("❌ Translation failed.");
-    }
-  }
-
-  if (command === "base64") {
-    const text = args.join(" ");
-
-    if (!text) return reply(`Usage: *${p}base64 Hello*`);
-
-    return reply(
-      `🔐 *Base64:* ${Buffer.from(text).toString("base64")}`
-    );
-  }
-
-  if (command === "reverse") {
-    const text = args.join(" ");
-
-    if (!text) return reply(`Usage: *${p}reverse Hello*`);
-
-    return reply(`🔄 *Reversed:* ${text.split("").reverse().join("")}`);
-  }
-
-  // ==================== CONVERTER ====================
-
-  if (command === "sticker" || command === "s") {
-    const quoted =
-      msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-
-    const targetMsg =
-      quoted?.imageMessage || quoted?.videoMessage
-        ? { message: quoted }
-        : msg;
-
-    const hasMedia =
-      targetMsg.message?.imageMessage ||
-      targetMsg.message?.videoMessage;
-
-    if (!hasMedia) {
-      return reply(`Send or reply to an image/short video with *${p}sticker*`);
-    }
-
-    try {
-      const buffer = await downloadMediaMessage(
-        targetMsg,
-        "buffer",
-        {},
-        { logger }
-      );
-
-      const sticker = new Sticker(buffer, {
-        pack: "CLASSIC NEHY BOT",
-        author: "Dkt.Classic Nehy",
-        type: StickerTypes.FULL,
-        quality: 70
-      });
-
-      const stickerBuf = await sticker.toBuffer();
-
-      return sock.sendMessage(chatJid, {
-        sticker: stickerBuf
-      });
-    } catch (error) {
-      return reply("❌ Sticker creation failed: " + error.message);
-    }
-  }
-
-  if (command === "toimg") {
-    const quoted =
-      msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-
-    if (!quoted?.stickerMessage) {
-      return reply(`Reply to a non-animated sticker with *${p}toimg*`);
-    }
-
-    try {
-      const buffer = await downloadMediaMessage(
-        { message: quoted },
-        "buffer",
-        {},
-        { logger }
-      );
-
-      return sock.sendMessage(chatJid, {
-        image: buffer,
-        caption: "🖼️ Converted by CLASSIC NEHY BOT"
-      });
-    } catch (error) {
-      return reply("❌ Failed to convert sticker: " + error.message);
-    }
-  }
-
-  // ==================== GAMES & FUN ====================
-
-  if (command === "8ball") {
-    if (!args.length) {
-      return reply(`Ask a yes/no question: *${p}8ball Will I pass?*`);
-    }
-
-    const answers = [
-      "Yes, definitely! ✅",
-      "Without a doubt. 🌟",
-      "Ask again later. ⏳",
-      "Better not tell you now. 🤫",
-      "My sources say no. ❌",
-      "Outlook not so good. 😬",
-      "Signs point to yes! 🎯"
-    ];
-
-    return reply(
-      `🎱 *Magic 8-Ball:* ${answers[Math.floor(Math.random() * answers.length)]}`
-    );
-  }
-
-  if (command === "dice") {
-    return reply(
-      `🎲 You rolled a *${Math.floor(Math.random() * 6) + 1}*!`
-    );
-  }
-
-  if (command === "coin") {
-    return reply(
-      `🪙 Coin landed on *${Math.random() < 0.5 ? "HEADS" : "TAILS"}*!`
-    );
-  }
-
-  if (command === "rps") {
-    const user = (args[0] || "").toLowerCase();
-    const choices = ["rock", "paper", "scissors"];
-
-    if (!choices.includes(user)) {
-      return reply(`Usage: *${p}rps rock*, *paper*, or *scissors*`);
-    }
-
-    const bot = choices[Math.floor(Math.random() * 3)];
-
-    let outcome = "It's a tie! 🤝";
-
-    if (
-      (user === "rock" && bot === "scissors") ||
-      (user === "paper" && bot === "rock") ||
-      (user === "scissors" && bot === "paper")
-    ) {
-      outcome = "You win! 🎉";
-    } else if (user !== bot) {
-      outcome = "I win! 😎";
-    }
-
-    return reply(
-      `You chose *${user}*\nI chose *${bot}*\n\n*${outcome}*`
-    );
-  }
-
-  if (command === "truth") {
-    const truths = [
-      "What is the biggest lie you have ever told?",
-      "Who is your secret crush right now?",
-      "What is the most embarrassing thing in your search history?",
-      "Have you ever ghosted someone and regretted it?"
-    ];
-
-    return reply(
-      `🤫 *TRUTH:* ${truths[Math.floor(Math.random() * truths.length)]}`
-    );
-  }
-
-  if (command === "dare") {
-    const dares = [
-      "Send a voice note singing your favorite song!",
-      "Change your WhatsApp bio to 'I love CLASSIC NEHY BOT' for 1 hour.",
-      "Text a friend a kind message.",
-      "Share a favourite photo with a friend."
-    ];
-
-    return reply(
-      `🔥 *DARE:* ${dares[Math.floor(Math.random() * dares.length)]}`
-    );
-  }
-
-  if (command === "riddle") {
-    const riddles = [
-      { q: "What has keys, but no locks; space, but no room?", a: "keyboard" },
-      { q: "What gets wetter the more it dries?", a: "towel" },
-      { q: "What has hands, but cannot clap?", a: "clock" },
-      { q: "What has a head and a tail but no body?", a: "coin" }
-    ];
-
-    const pick = riddles[Math.floor(Math.random() * riddles.length)];
-
-    state.riddles.set(chatJid, pick.a);
-
-    return reply(
-      `🧩 *RIDDLE:*\n${pick.q}\n\nReply with *${p}answer <your guess>*`
-    );
-  }
-
-  if (command === "answer") {
-    const correct = state.riddles.get(chatJid);
-
-    if (!correct) {
-      return reply(`No active riddle! Start one with *${p}riddle*`);
-    }
-
-    const guess = args.join(" ").toLowerCase();
-
-    if (guess.includes(correct)) {
-      state.riddles.delete(chatJid);
-      return reply(`🎉 *Correct!* The answer was *${correct}*!`);
-    }
-
-    return reply("❌ Wrong guess! Try again.");
-  }
-
-  if (command === "joke") {
-    try {
-      const response = await axios.get(
-        "https://official-joke-api.appspot.com/random_joke",
-        { timeout: 15000 }
-      );
-
-      return reply(
-        `😂 *${response.data.setup}*\n\n${response.data.punchline}`
-      );
-    } catch {
-      return reply(
-        "😂 Why do programmers prefer dark mode? Because light attracts bugs!"
-      );
-    }
-  }
-
-  if (command === "fact") {
-    try {
-      const response = await axios.get(
-        "https://uselessfacts.jsph.pl/api/v2/facts/random",
-        {
-          params: { language: "en" },
-          timeout: 15000
+        if (argText.toLowerCase() === selected.answer) {
+          await reply("Correct answer! 🎉");
+          state.riddles.delete(from);
+        } else {
+          await reply("Not correct. Try again.");
         }
-      );
 
-      return reply(`🧠 *Did You Know?*\n\n${response.data.text}`);
-    } catch {
-      return reply(
-        "🧠 Honey never spoils—archaeologists have found ancient edible honey!"
-      );
+        break;
+      }
+
+      // --------------------------------------------
+      // JOKES
+      // --------------------------------------------
+
+      case "joke": {
+        const response = await axios.get(
+          "https://official-joke-api.appspot.com/random_joke",
+          { timeout: 15000 }
+        );
+
+        await reply(
+          `${response.data.setup}\n\n${response.data.punchline}`
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // FACT
+      // --------------------------------------------
+
+      case "fact": {
+        const response = await axios.get(
+          "https://uselessfacts.jsph.pl/api/v2/facts/random",
+          { timeout: 15000 }
+        );
+
+        await reply(response.data.text);
+
+        break;
+      }
+
+      // --------------------------------------------
+      // QUOTE
+      // --------------------------------------------
+
+      case "quote": {
+        const response = await axios.get(
+          "https://zenquotes.io/api/random",
+          { timeout: 15000 }
+        );
+
+        await reply(
+          `"${response.data[0].q}"\n— ${response.data[0].a}`
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // ROAST
+      // --------------------------------------------
+
+      case "roast":
+        await reply(randomItem([
+          "Your Wi-Fi has more connection than your plans.",
+          "You are still buffering.",
+          "Even autocorrect gave up.",
+          "Your alarm clock is tired of trying."
+        ]));
+        break;
+
+      // --------------------------------------------
+      // SHIP
+      // --------------------------------------------
+
+      case "ship": {
+        if (!mentioned) {
+          await reply("Mention someone to play.");
+          break;
+        }
+
+        const percentage = Math.floor(Math.random() * 101);
+
+        await reply(
+          `Compatibility result: ${percentage}% ❤️`
+        );
+
+        break;
+      }
+
+      // --------------------------------------------
+      // SIMP
+      // --------------------------------------------
+
+      case "simp":
+        await reply(
+          `Simp level: ${Math.floor(Math.random() * 101)}%`
+        );
+        break;
+
+      // --------------------------------------------
+      // WAIFU
+      // --------------------------------------------
+
+      case "waifu":
+      case "animepic": {
+        const response = await axios.get(
+          "https://api.waifu.pics/sfw/waifu",
+          { timeout: 15000 }
+        );
+
+        await sock.sendMessage(from, {
+          image: { url: response.data.url },
+          caption: "CLASSIC NEHY BOT"
+        }, {
+          quoted: msg
+        });
+
+        break;
+      }
+
+      // --------------------------------------------
+      // UNKNOWN COMMAND
+      // --------------------------------------------
+
+      default:
+        break;
     }
-  }
 
-  if (command === "quote") {
-    try {
-      const response = await axios.get(
-        "https://zenquotes.io/api/random",
-        { timeout: 15000 }
-      );
-
-      return reply(
-        `💬 *"${response.data[0].q}"*\n— *${response.data[0].a}*`
-      );
-    } catch {
-      return reply(
-        `💬 *"Code is like humor. When you have to explain it, it's bad."*`
-      );
-    }
-  }
-
-  if (command === "roast") {
-    const roasts = [
-      "I'd agree with you, but then we'd both be wrong.",
-      "Your Wi-Fi has more connection than your arguments.",
-      "You bring everyone so much joy… when you leave the room."
-    ];
-
-    return reply(
-      `🔥 ${roasts[Math.floor(Math.random() * roasts.length)]}`
+  } catch (error) {
+    logger.error?.(
+      {
+        command,
+        error: error.message
+      },
+      "Command failed"
     );
-  }
 
-  if (command === "ship") {
-    const percent = Math.floor(Math.random() * 101);
-
-    return reply(
-      `💘 *Compatibility Game:* *${percent}%* ` +
-      `${percent > 70 ? "Great teamwork! ❤️‍🔥" : "Good friends! 💫"}`
-    );
-  }
-
-  if (command === "simp") {
-    return reply(
-      `🥺 *Simp Meter:* *${Math.floor(Math.random() * 101)}%*`
-    );
-  }
-
-  if (command === "animepic" || command === "waifu") {
-    try {
-      const response = await axios.get(
-        "https://api.waifu.pics/sfw/waifu",
-        { timeout: 15000 }
-      );
-
-      return sock.sendMessage(chatJid, {
-        image: { url: response.data.url },
-        caption: "🌸 *CLASSIC NEHY ANIME*"
-      });
-    } catch {
-      return reply("❌ Could not fetch anime image right now.");
-    }
+    await reply(
+      `Command failed: ${error.message || "Unknown error"}`
+    ).catch(() => {});
   }
 }
