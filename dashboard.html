@@ -25,11 +25,7 @@
   --danger:#ef6464;
 }
 
-* {
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-}
+* {box-sizing:border-box;margin:0;padding:0;}
 
 body {
   min-height:100vh;
@@ -87,17 +83,8 @@ body {
   pointer-events:none;
 }
 
-.glow.one {
-  background:#d5a84c;
-  top:15%;
-  left:-100px;
-}
-
-.glow.two {
-  background:#16834b;
-  bottom:5%;
-  right:-100px;
-}
+.glow.one {background:#d5a84c;top:15%;left:-100px;}
+.glow.two {background:#16834b;bottom:5%;right:-100px;}
 
 header {
   position:sticky;
@@ -261,10 +248,7 @@ main {
   border-color:rgba(230,189,104,.5);
 }
 
-.stat-icon {
-  font-size:25px;
-  margin-bottom:13px;
-}
+.stat-icon {font-size:25px;margin-bottom:13px;}
 
 .stat-card h3 {
   font-size:12px;
@@ -326,10 +310,7 @@ main {
   color:var(--gold-light);
 }
 
-.card-header small {
-  color:var(--muted);
-  font-size:11px;
-}
+.card-header small {color:var(--muted);font-size:11px;}
 
 .status-badge {
   display:inline-flex;
@@ -391,10 +372,7 @@ input:focus,select:focus {
 
 input {font-family:monospace;}
 
-select option {
-  background:#101a12;
-  color:white;
-}
+select option {background:#101a12;color:white;}
 
 .btn-primary {
   width:100%;
@@ -415,10 +393,7 @@ select option {
   box-shadow:0 10px 28px rgba(190,145,57,.3);
 }
 
-.btn-primary:disabled {
-  opacity:.45;
-  cursor:not-allowed;
-}
+.btn-primary:disabled {opacity:.45;cursor:not-allowed;}
 
 .btn-secondary {
   width:100%;
@@ -437,10 +412,7 @@ select option {
   color:white;
 }
 
-.btn-secondary:disabled {
-  opacity:.35;
-  cursor:not-allowed;
-}
+.btn-secondary:disabled {opacity:.35;cursor:not-allowed;}
 
 .code-area {
   padding:21px 12px;
@@ -475,7 +447,7 @@ select option {
   line-height:1.6;
 }
 
-/* SUBSCRIPTION SECTION */
+/* SUBSCRIPTION */
 .subscription-section {
   margin:0 0 25px;
   padding:27px;
@@ -595,8 +567,19 @@ select option {
   color:var(--gold-light);
   font-size:12px;
   font-weight:800;
+  cursor:pointer;
+  opacity:1;
+  transition:.25s;
+}
+
+.plan-button:hover:not(:disabled) {
+  transform:translateY(-2px);
+  filter:brightness(1.15);
+}
+
+.plan-button:disabled {
   cursor:not-allowed;
-  opacity:.7;
+  opacity:.55;
 }
 
 .plan-card.premium .plan-button {
@@ -612,7 +595,7 @@ select option {
   line-height:1.7;
 }
 
-/* SOCIAL MEDIA FOOTER */
+/* SOCIAL */
 .social-section {
   position:relative;
   z-index:1;
@@ -655,14 +638,10 @@ select option {
   background:linear-gradient(145deg,rgba(28,42,31,.95),rgba(12,18,14,.95));
   color:var(--gold-light);
   text-decoration:none;
-  transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
 }
 
-.social-link svg {
-  width:23px;
-  height:23px;
-  fill:currentColor;
-}
+.social-link svg {width:23px;height:23px;fill:currentColor;}
 
 .social-link:hover {
   transform:translateY(-6px) scale(1.07);
@@ -732,20 +711,21 @@ footer span {color:var(--gold);}
   }
 
   .stat-icon {font-size:20px;margin-bottom:9px;}
+
   .stat-card h3 {
     font-size:clamp(8px,2.3vw,11px);
     margin-bottom:7px;
   }
+
   .stat-number {font-size:clamp(18px,5vw,25px);}
+
   .stat-card p {
     font-size:clamp(8px,2.1vw,10px);
     line-height:1.4;
     overflow-wrap:anywhere;
   }
 
-  .plan-grid {
-    grid-template-columns:1fr;
-  }
+  .plan-grid {grid-template-columns:1fr;}
 }
 
 @media(max-width:380px) {
@@ -842,7 +822,6 @@ footer span {color:var(--gold);}
 
       <div class="plan-card">
         <h3>FREE PLAN</h3>
-
         <div class="plan-price">TSh 0</div>
 
         <ul class="plan-features">
@@ -852,13 +831,9 @@ footer span {color:var(--gold);}
           <li>✓ Free membership</li>
         </ul>
 
-        <span class="plan-status" id="freeStatus">
-          FREE PLAN
-        </span>
+        <span class="plan-status" id="freeStatus">FREE PLAN</span>
 
-        <button class="plan-button" disabled>
-          Free Plan
-        </button>
+        <button class="plan-button" disabled>Free Plan</button>
       </div>
 
       <div class="plan-card premium">
@@ -885,7 +860,7 @@ footer span {color:var(--gold);}
         </p>
 
         <button class="plan-button" id="upgradeButton" disabled>
-          Payments Coming Soon
+          Loading subscription...
         </button>
       </div>
 
@@ -968,10 +943,8 @@ footer span {color:var(--gold);}
     <div class="social-item">
       <a class="social-link facebook"
         href="https://www.facebook.com/share/1CVF6QW1qX/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Visit our Facebook page"
-        title="Facebook">
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Visit our Facebook page" title="Facebook">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/>
         </svg>
@@ -982,10 +955,8 @@ footer span {color:var(--gold);}
     <div class="social-item">
       <a class="social-link tiktok"
         href="https://www.tiktok.com/@classic_nehy45?_r=1&_t=ZS-9CHAMGhmazE"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Visit our TikTok page"
-        title="TikTok">
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Visit our TikTok page" title="TikTok">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19.6 7.1a5.8 5.8 0 0 1-3.5-1.2v8.2a6.2 6.2 0 1 1-5.4-6.1v3.4a2.8 2.8 0 1 0 2 2.7V2h3.4c.2 2 1.6 3.6 3.5 3.9v1.2z"/>
         </svg>
@@ -996,10 +967,8 @@ footer span {color:var(--gold);}
     <div class="social-item">
       <a class="social-link instagram"
         href="https://www.instagram.com/classic_nehy45?bqrl=aXZxcW5oaTV2YzFy"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Visit our Instagram page"
-        title="Instagram">
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Visit our Instagram page" title="Instagram">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/>
         </svg>
@@ -1010,10 +979,8 @@ footer span {color:var(--gold);}
     <div class="social-item">
       <a class="social-link whatsapp"
         href="https://wa.me/255762559055?s=t"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with us on WhatsApp"
-        title="WhatsApp">
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp" title="WhatsApp">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.7L.5 23l5.5-1.4A11.8 11.8 0 0 0 20.5 3.5zM12 21a9 9 0 0 1-4.6-1.3l-.3-.2-3.3.9.9-3.2-.2-.3A9 9 0 1 1 12 21zm5-6.7c-.3-.1-1.6-.8-1.9-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.9 1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.6-1.5-.9-2-.2-.5-.5-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 2.6 1 2.6.7 3.1.7.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.3z"/>
         </svg>
@@ -1082,6 +1049,7 @@ async function loadSubscription() {
   const expiry = document.getElementById("subscriptionExpiry");
   const upgradeButton = document.getElementById("upgradeButton");
 
+  upgradeButton.disabled = true;
   message.textContent = "Loading subscription information...";
 
   try {
@@ -1099,6 +1067,7 @@ async function loadSubscription() {
 
       freeStatus.textContent = "NOT SET UP";
       premiumStatus.textContent = "UNAVAILABLE";
+      upgradeButton.textContent = "Unavailable";
       return;
     }
 
@@ -1115,7 +1084,7 @@ async function loadSubscription() {
       status = "expired";
     }
 
-    if (plan === "premium" && status === "active") {
+    if (plan === "premium" && status === "active" && !expired) {
       freeStatus.textContent = "PREVIOUS PLAN";
 
       premiumStatus.textContent = "PREMIUM ACTIVE";
@@ -1126,6 +1095,7 @@ async function loadSubscription() {
         : "Active subscription";
 
       upgradeButton.textContent = "Premium Activated";
+      upgradeButton.disabled = true;
 
       message.textContent =
         "Your Premium membership is active. Thank you for subscribing.";
@@ -1143,10 +1113,11 @@ async function loadSubscription() {
           ? "Your previous Premium subscription has expired."
           : "You are currently using the Free plan.";
 
-      upgradeButton.textContent = "Payments Coming Soon";
+      upgradeButton.textContent = "Prepare Premium Payment — TSh 3,000";
+      upgradeButton.disabled = false;
 
       message.textContent =
-        "You are currently on the Free plan. Premium costs TSh 3,000 per month. Payment integration is coming soon.";
+        "You are currently on the Free plan. Premium costs TSh 3,000 per month. Payment requests can be prepared, but checkout is not available yet.";
     }
 
   } catch (error) {
@@ -1154,8 +1125,74 @@ async function loadSubscription() {
 
     message.textContent =
       "Subscription loading failed: " + error.message;
+
+    upgradeButton.textContent = "Subscription Unavailable";
+    upgradeButton.disabled = true;
   }
 }
+
+/* PREPARE PREMIUM PAYMENT */
+document.getElementById("upgradeButton").addEventListener("click", async () => {
+  const button = document.getElementById("upgradeButton");
+  const message = document.getElementById("subscriptionMessage");
+
+  if (!currentUser) {
+    message.textContent = "Please log in again before preparing payment.";
+    return;
+  }
+
+  const originalText = "Prepare Premium Payment — TSh 3,000";
+
+  button.disabled = true;
+  button.textContent = "Preparing payment...";
+  message.style.color = "#e6bd68";
+  message.textContent = "Creating your payment request...";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await client.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+      throw new Error("Your login session has expired. Please log in again.");
+    }
+
+    const response = await fetch(
+      window.BACKEND_URL + "/api/payments/prepare",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization":
+            "Bearer " + sessionData.session.access_token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Could not prepare your payment request."
+      );
+    }
+
+    button.textContent = "Request Prepared";
+    message.style.color = "#35c77a";
+    message.textContent =
+      "Your payment request has been created successfully. " +
+      "Reference: " + result.payment.id +
+      ". Payment processing is not available yet. No money has been collected.";
+
+  } catch (error) {
+    console.error("Payment preparation error:", error);
+
+    button.textContent = originalText;
+    button.disabled = false;
+
+    message.style.color = "#ef6464";
+    message.textContent = error.message;
+  }
+});
 
 /* START DASHBOARD */
 async function start() {
@@ -1174,10 +1211,8 @@ async function start() {
   document.getElementById("email").textContent =
     currentUser.email || "";
 
-  // Load the user's subscription.
   await loadSubscription();
 
-  // Load the user's bot settings.
   const { data: settings, error: loadError } = await client
     .from("bot_settings")
     .select("mode")
@@ -1339,8 +1374,8 @@ document.getElementById("generateCode").addEventListener("click", async () => {
   try {
     const response = await fetch(window.BACKEND_URL + "/pair", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phoneNumber: phoneInput })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({phoneNumber:phoneInput})
     });
 
     const data = await response.json();
