@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#07120e">
+<meta name="theme-color" content="#07150f">
 <title>CLASSIC NEHY BOT — Christmas Dashboard</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,25 +13,27 @@
 
 <style>
 :root{
-  --bg:#07100d;
-  --panel:#101b16;
-  --panel2:#17251d;
-  --border:rgba(255,255,255,.09);
-  --gold:#e8bd65;
-  --gold2:#ffe4a3;
-  --text:#f5f6f8;
-  --muted:#a7b3aa;
-  --green:#35c77a;
-  --red:#ef6464;
+  --bg:#07150f;
+  --panel:#102219;
+  --panel2:#193326;
+  --border:rgba(255,255,255,.12);
+  --red:#e63946;
+  --red2:#ff6874;
+  --green:#22a663;
+  --green2:#45d483;
+  --white:#f8fbff;
+  --silver:#cbd5e1;
+  --muted:#aab9b0;
+  --text:#f5f7f6;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
 
 body{
   background:
-    radial-gradient(circle at 10% 0%,rgba(232,189,101,.12),transparent 30%),
-    radial-gradient(circle at 90% 20%,rgba(20,110,65,.15),transparent 35%),
-    var(--bg);
+    radial-gradient(circle at 10% 0%,rgba(190,35,53,.15),transparent 32%),
+    radial-gradient(circle at 90% 15%,rgba(24,140,83,.20),transparent 35%),
+    linear-gradient(145deg,#06130d,#0b1d14 55%,#101a20);
   color:var(--text);
   font-family:Inter,sans-serif;
   min-height:100vh;
@@ -41,7 +43,7 @@ body{
 button,input,select{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
-a{color:var(--gold);text-decoration:none}
+a{color:var(--green2);text-decoration:none}
 
 /* SNOW */
 #snowCanvas{
@@ -53,13 +55,13 @@ a{color:var(--gold);text-decoration:none}
   z-index:30;
 }
 
-/* CHRISTMAS LIGHTS */
+/* FESTIVE LIGHTS */
 .lights{
   position:fixed;
   top:0;
   left:0;
   width:100%;
-  height:20px;
+  height:23px;
   z-index:40;
   display:flex;
   justify-content:space-around;
@@ -67,34 +69,35 @@ a{color:var(--gold);text-decoration:none}
   overflow:hidden;
 }
 .light{
-  width:9px;
-  height:13px;
+  width:10px;
+  height:14px;
   border-radius:50%;
-  background:#f6d995;
-  box-shadow:0 0 12px currentColor;
-  animation:blink 1.4s infinite alternate;
+  background:#fff;
+  box-shadow:0 0 13px currentColor;
+  animation:blink 1.2s infinite alternate;
 }
-.light:nth-child(3n){background:#e74c3c;animation-delay:.4s}
-.light:nth-child(3n + 1){background:#35c77a;animation-delay:.8s}
-.light:nth-child(3n + 2){background:#f6d995;animation-delay:.2s}
+.light:nth-child(4n){background:#ef3340;animation-delay:.2s}
+.light:nth-child(4n + 1){background:#24c875;animation-delay:.5s}
+.light:nth-child(4n + 2){background:#ffffff;animation-delay:.8s}
+.light:nth-child(4n + 3){background:#6db5ff;animation-delay:.3s}
 
 @keyframes blink{
-  from{opacity:.45;filter:brightness(.7)}
-  to{opacity:1;filter:brightness(1.5)}
+  from{opacity:.35;filter:brightness(.7)}
+  to{opacity:1;filter:brightness(1.6)}
 }
 
 .header{
   position:sticky;
   top:0;
   z-index:20;
-  height:72px;
+  min-height:72px;
   padding:0 6%;
   display:flex;
   justify-content:space-between;
   align-items:center;
-  background:rgba(5,15,10,.93);
+  background:rgba(5,19,12,.95);
   backdrop-filter:blur(16px);
-  border-bottom:1px solid rgba(232,189,101,.2);
+  border-bottom:1px solid rgba(255,255,255,.12);
 }
 
 .brand{
@@ -105,19 +108,20 @@ a{color:var(--gold);text-decoration:none}
   letter-spacing:1px;
 }
 .brand-icon{
-  width:40px;
-  height:40px;
-  border-radius:12px;
+  width:42px;
+  height:42px;
+  border-radius:13px;
   display:grid;
   place-items:center;
-  background:linear-gradient(135deg,#ffe7a6,#a8782d);
-  color:#111;
+  background:linear-gradient(145deg,#ed3948,#a8152b);
+  color:white;
   font-weight:900;
+  box-shadow:0 0 20px rgba(230,57,70,.3);
 }
 .brand small{
   display:block;
   font-size:9px;
-  color:var(--gold);
+  color:#63dc9b;
   letter-spacing:3px;
   margin-top:3px;
 }
@@ -127,35 +131,47 @@ a{color:var(--gold);text-decoration:none}
   gap:15px;
 }
 .header-link{color:var(--muted);font-size:13px}
-.header-link:hover{color:var(--gold)}
+.header-link:hover{color:white}
 .logout{
-  border:1px solid rgba(239,100,100,.4);
-  background:rgba(239,100,100,.08);
-  color:#ff8585;
+  border:1px solid rgba(239,68,68,.5);
+  background:linear-gradient(135deg,#b91c2c,#e63946);
+  color:white;
   border-radius:9px;
   padding:10px 16px;
   font-size:12px;
-  font-weight:700;
+  font-weight:800;
+  transition:.2s;
 }
+.logout:hover{filter:brightness(1.15);transform:translateY(-2px)}
 
 .container{
   width:min(1150px,90%);
   margin:35px auto 60px;
 }
 
-/* CHRISTMAS BANNER */
+/* CHRISTMAS HERO */
 .welcome{
   position:relative;
   overflow:hidden;
-  min-height:300px;
+  min-height:330px;
   padding:35px;
-  border-radius:20px;
-  border:1px solid rgba(232,189,101,.35);
+  border-radius:22px;
+  border:1px solid rgba(255,255,255,.18);
   background:
-    linear-gradient(90deg,rgba(3,15,10,.94),rgba(3,15,10,.66),rgba(3,15,10,.25)),
-    linear-gradient(120deg,#123d28,#101b16 65%,#4b2517);
+    radial-gradient(circle at 90% 20%,rgba(230,57,70,.25),transparent 35%),
+    linear-gradient(120deg,#0c4328,#102b20 55%,#14251d);
   margin-bottom:25px;
-  box-shadow:0 15px 45px rgba(0,0,0,.25);
+  box-shadow:0 18px 50px rgba(0,0,0,.35);
+}
+.welcome:after{
+  content:"❄";
+  position:absolute;
+  right:30px;
+  top:18px;
+  font-size:100px;
+  color:rgba(255,255,255,.08);
+  animation:floatSnow 5s ease-in-out infinite;
+  pointer-events:none;
 }
 .christmas-banner-img{
   position:absolute;
@@ -164,7 +180,7 @@ a{color:var(--gold);text-decoration:none}
   height:100%;
   object-fit:cover;
   object-position:center;
-  opacity:.78;
+  opacity:.68;
   z-index:0;
 }
 .welcome-content{
@@ -173,20 +189,20 @@ a{color:var(--gold);text-decoration:none}
   max-width:650px;
 }
 .welcome-label{
-  color:var(--gold2);
+  color:#baf5d4;
   font-size:10px;
   font-weight:900;
   letter-spacing:3px;
   margin-bottom:13px;
 }
 .welcome h1{
-  font-size:clamp(25px,4vw,38px);
+  font-size:clamp(25px,4vw,39px);
   font-weight:900;
   margin-bottom:10px;
   text-shadow:0 3px 15px #000;
 }
 .welcome p{
-  color:#e1e7df;
+  color:#f0f7f2;
   font-size:13px;
   line-height:1.8;
   text-shadow:0 2px 8px #000;
@@ -197,22 +213,27 @@ a{color:var(--gold);text-decoration:none}
   gap:20px;
   margin-top:18px;
   font-size:12px;
-  color:#d0d8d1;
+  color:#e1eee5;
 }
 .user-info strong{color:white}
 .backend-line{
   margin-top:17px;
   font-size:11px;
-  color:#d0d8d1;
+  color:#e1eee5;
 }
 .online-dot{
   display:inline-block;
-  width:7px;
-  height:7px;
+  width:8px;
+  height:8px;
   border-radius:50%;
-  background:var(--green);
+  background:#36d88b;
   margin-right:6px;
-  box-shadow:0 0 9px var(--green);
+  box-shadow:0 0 10px #36d88b;
+}
+
+@keyframes floatSnow{
+  0%,100%{transform:translateY(0) rotate(0)}
+  50%{transform:translateY(14px) rotate(20deg)}
 }
 
 .section-heading{
@@ -226,21 +247,22 @@ a{color:var(--gold);text-decoration:none}
   gap:15px;
 }
 .stat-card{
-  background:var(--panel);
-  border:1px solid var(--border);
+  background:linear-gradient(145deg,#122b1e,#102219);
+  border:1px solid rgba(255,255,255,.12);
   border-radius:15px;
   padding:21px;
   transition:.25s;
 }
 .stat-card:hover{
-  transform:translateY(-3px);
-  border-color:rgba(232,189,101,.5);
+  transform:translateY(-4px);
+  border-color:rgba(49,205,126,.55);
+  box-shadow:0 10px 25px rgba(0,0,0,.2);
 }
-.stat-icon{font-size:21px;margin-bottom:14px}
+.stat-icon{font-size:23px;margin-bottom:14px}
 .stat-value{
   font-size:29px;
   font-weight:900;
-  color:var(--gold2);
+  color:#75e6a8;
   margin-bottom:5px;
 }
 .stat-label{font-size:11px;color:var(--muted)}
@@ -252,11 +274,12 @@ a{color:var(--gold);text-decoration:none}
   margin-top:22px;
 }
 .card{
-  background:var(--panel);
-  border:1px solid var(--border);
+  background:linear-gradient(145deg,#12271d,#0e1e16);
+  border:1px solid rgba(255,255,255,.12);
   border-radius:17px;
   padding:24px;
   min-width:0;
+  box-shadow:0 12px 35px rgba(0,0,0,.15);
 }
 .card-title{font-size:15px;font-weight:800;margin-bottom:8px}
 .card-description{
@@ -271,14 +294,14 @@ a{color:var(--gold);text-decoration:none}
   align-items:center;
   gap:10px;
   padding:13px;
-  background:var(--panel2);
+  background:#172e22;
   border:1px solid var(--border);
   border-radius:10px;
   margin-bottom:20px;
 }
 .connection-label{font-size:12px;font-weight:700}
-.connection-status{color:var(--red);font-size:11px;font-weight:800}
-.connection-status.connected{color:var(--green)}
+.connection-status{color:#ff707c;font-size:11px;font-weight:800}
+.connection-status.connected{color:#55e69a}
 
 .field-label{
   display:block;
@@ -288,8 +311,8 @@ a{color:var(--gold);text-decoration:none}
 }
 input,select{
   width:100%;
-  background:#090e16;
-  border:1px solid var(--border);
+  background:#08150e;
+  border:1px solid rgba(255,255,255,.15);
   border-radius:10px;
   padding:14px;
   color:white;
@@ -297,35 +320,43 @@ input,select{
   margin-bottom:15px;
   font-size:13px;
 }
-input:focus,select:focus{border-color:var(--gold)}
+input:focus,select:focus{border-color:#35c77a}
 
 .primary-btn{
   width:100%;
-  border:0;
+  border:1px solid rgba(255,255,255,.15);
   border-radius:10px;
   padding:14px;
-  color:#17120a;
-  background:linear-gradient(110deg,var(--gold2),#c28d3c);
+  color:white;
+  background:linear-gradient(110deg,#c91f35,#ef394b);
   font-size:12px;
   font-weight:900;
-  transition:.2s;
+  transition:.25s;
+  box-shadow:0 5px 18px rgba(200,30,50,.2);
 }
 .primary-btn:hover:not(:disabled){
-  filter:brightness(1.1);
-  transform:translateY(-1px);
+  filter:brightness(1.15);
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(200,30,50,.3);
 }
 .secondary-btn{
-  border:1px solid rgba(232,189,101,.35);
-  color:var(--gold);
-  background:rgba(232,189,101,.07);
+  border:1px solid rgba(68,211,135,.4);
+  color:#b9f5d2;
+  background:linear-gradient(120deg,rgba(22,123,73,.25),rgba(19,65,43,.45));
   padding:12px;
   border-radius:9px;
   font-size:11px;
   font-weight:800;
+  transition:.2s;
+}
+.secondary-btn:hover:not(:disabled){
+  background:linear-gradient(120deg,#167b49,#125b38);
+  color:white;
+  transform:translateY(-2px);
 }
 .code-box{
-  background:#080d14;
-  border:1px dashed rgba(232,189,101,.45);
+  background:#08150e;
+  border:1px dashed rgba(255,255,255,.35);
   border-radius:12px;
   padding:20px 12px;
   margin-top:17px;
@@ -336,7 +367,7 @@ input:focus,select:focus{border-color:var(--gold)}
   font-size:25px;
   letter-spacing:5px;
   font-weight:900;
-  color:var(--gold2);
+  color:#ffffff;
   overflow-wrap:anywhere;
 }
 .copy-btn{margin-top:13px;width:100%}
@@ -350,7 +381,7 @@ input:focus,select:focus{border-color:var(--gold)}
 .setting-item{margin-top:18px}
 .subscription-card{margin-top:20px}
 .plan-info{
-  background:var(--panel2);
+  background:#172e22;
   border:1px solid var(--border);
   border-radius:12px;
   padding:17px;
@@ -359,14 +390,14 @@ input:focus,select:focus{border-color:var(--gold)}
 .plan-name{
   font-size:19px;
   font-weight:900;
-  color:var(--gold2);
+  color:#75e6a8;
   margin-bottom:7px;
 }
 .plan-detail{font-size:11px;color:var(--muted);line-height:1.8}
 .notice{
-  background:rgba(232,189,101,.07);
-  border:1px solid rgba(232,189,101,.2);
-  color:#ddc38e;
+  background:rgba(34,166,99,.09);
+  border:1px solid rgba(67,211,134,.2);
+  color:#b9e9cd;
   border-radius:10px;
   padding:12px;
   font-size:10px;
@@ -382,16 +413,17 @@ input:focus,select:focus{border-color:var(--gold)}
   justify-content:space-between;
   flex-wrap:wrap;
   gap:15px;
+  border-color:rgba(255,255,255,.18);
 }
 .music-info{display:flex;align-items:center;gap:12px}
 .music-icon{
-  width:43px;
-  height:43px;
+  width:46px;
+  height:46px;
   border-radius:12px;
   display:grid;
   place-items:center;
-  background:rgba(232,189,101,.12);
-  font-size:21px;
+  background:linear-gradient(135deg,#b91c2c,#187a49);
+  font-size:22px;
 }
 .music-info strong{display:block;font-size:13px}
 .music-info small{
@@ -412,7 +444,7 @@ input:focus,select:focus{border-color:var(--gold)}
   font-size:10px;
   line-height:2;
 }
-.footer strong{color:var(--gold)}
+.footer strong{color:#75e6a8}
 .social-links{
   display:flex;
   justify-content:center;
@@ -426,15 +458,15 @@ input:focus,select:focus{border-color:var(--gold)}
   border-radius:50%;
   display:grid;
   place-items:center;
-  color:var(--gold2);
-  background:rgba(232,189,101,.08);
-  border:1px solid rgba(232,189,101,.28);
+  color:white;
+  background:rgba(31,130,78,.18);
+  border:1px solid rgba(255,255,255,.2);
   transition:.2s;
 }
 .social-link:hover{
   transform:translateY(-4px);
-  background:rgba(232,189,101,.2);
-  box-shadow:0 0 18px rgba(232,189,101,.2);
+  background:#b91c2c;
+  box-shadow:0 0 18px rgba(230,57,70,.3);
 }
 .social-link svg{width:20px;height:20px;fill:currentColor}
 
@@ -445,7 +477,7 @@ input:focus,select:focus{border-color:var(--gold)}
   .header{padding:0 5%;height:65px}
   .header-link{display:none}
   .container{width:92%;margin-top:22px}
-  .welcome{padding:23px;min-height:290px}
+  .welcome{padding:23px;min-height:300px}
   .stats{gap:9px}
   .stat-card{padding:13px}
   .stat-value{font-size:23px}
@@ -497,7 +529,7 @@ input:focus,select:focus{border-color:var(--gold)}
   >
 
   <div class="welcome-content">
-    <div class="welcome-label">✦ CHRISTMAS EDITION 2026 ✦</div>
+    <div class="welcome-label">❄ CHRISTMAS EDITION 2026 ❄</div>
     <h1>Merry Christmas, <span id="username">User</span>! 🎄</h1>
     <p>
       Welcome to CLASSIC NEHY BOT. Your WhatsApp automation
@@ -516,7 +548,7 @@ input:focus,select:focus{border-color:var(--gold)}
   </div>
 </section>
 
-<h2 class="section-heading">Platform Statistics</h2>
+<h2 class="section-heading">🎄 Platform Statistics</h2>
 
 <section class="stats">
   <div class="stat-card">
@@ -532,7 +564,7 @@ input:focus,select:focus{border-color:var(--gold)}
   </div>
 
   <div class="stat-card">
-    <div class="stat-icon">⚡</div>
+    <div class="stat-icon">🎁</div>
     <div class="stat-value" id="availableSlots">—</div>
     <div class="stat-label">AVAILABLE SLOTS</div>
   </div>
@@ -541,7 +573,7 @@ input:focus,select:focus{border-color:var(--gold)}
 <section class="cards">
 
   <div class="card">
-    <h2 class="card-title">WhatsApp Connection</h2>
+    <h2 class="card-title">🎄 WhatsApp Connection</h2>
     <p class="card-description">
       Connect your WhatsApp account using a pairing code.
     </p>
@@ -565,7 +597,7 @@ input:focus,select:focus{border-color:var(--gold)}
     >
 
     <button class="primary-btn" id="generateCode">
-      GENERATE PAIRING CODE
+      🎄 GENERATE PAIRING CODE
     </button>
 
     <div class="code-box">
@@ -588,7 +620,7 @@ input:focus,select:focus{border-color:var(--gold)}
   </div>
 
   <div class="card">
-    <h2 class="card-title">Bot Settings</h2>
+    <h2 class="card-title">⚙️ Bot Settings</h2>
     <p class="card-description">
       Configure the basic behaviour of your WhatsApp bot.
     </p>
@@ -613,7 +645,7 @@ input:focus,select:focus{border-color:var(--gold)}
 </section>
 
 <section class="card subscription-card">
-  <h2 class="card-title">My Subscription</h2>
+  <h2 class="card-title">🎁 My Subscription</h2>
   <p class="card-description">
     View your current account subscription information.
   </p>
@@ -641,10 +673,10 @@ input:focus,select:focus{border-color:var(--gold)}
 
 <section class="card music-card">
   <div class="music-info">
-    <div class="music-icon">🎵</div>
+    <div class="music-icon">🔔</div>
     <div>
-      <strong>Christmas Ringtone</strong>
-      <small id="musicStatus">Play an original festive jingle.</small>
+      <strong>Christmas Bell Melody</strong>
+      <small id="musicStatus">Play an original festive Christmas melody.</small>
     </div>
   </div>
 
@@ -657,7 +689,7 @@ input:focus,select:focus{border-color:var(--gold)}
 </main>
 
 <footer class="footer">
-  <strong>CLASSIC NEHY BOT</strong><br>
+  <strong>🎄 CLASSIC NEHY BOT 🎄</strong><br>
   WhatsApp Automation Platform
 
   <div class="social-links">
@@ -846,7 +878,7 @@ async function checkBackend() {
     }
 
     status.textContent = "Online";
-    status.style.color = "#35c77a";
+    status.style.color = "#55e69a";
 
     if (!currentUser) {
       const {
@@ -868,7 +900,7 @@ async function checkBackend() {
     console.error("Dashboard status error:", error);
 
     status.textContent = "Unavailable";
-    status.style.color = "#ef6464";
+    status.style.color = "#ff707c";
     $("pairingMessage").textContent = error.message;
   }
 }
@@ -914,7 +946,7 @@ $("generateCode").addEventListener("click", async () => {
     $("pairingMessage").textContent = "Pairing failed: " + error.message;
 
   } finally {
-    button.textContent = "GENERATE PAIRING CODE";
+    button.textContent = "🎄 GENERATE PAIRING CODE";
     button.disabled = false;
   }
 });
@@ -966,11 +998,11 @@ $("save").addEventListener("click", async () => {
 
     $("message").textContent =
       result.message || "Settings saved successfully.";
-    $("message").style.color = "#35c77a";
+    $("message").style.color = "#55e69a";
 
   } catch (error) {
     $("message").textContent = error.message;
-    $("message").style.color = "#ef6464";
+    $("message").style.color = "#ff707c";
 
   } finally {
     button.disabled = false;
@@ -1025,64 +1057,122 @@ async function loadSubscription() {
 
 $("refreshSubscription").addEventListener("click", loadSubscription);
 
-// CHRISTMAS RINGTONE
+/* ORIGINAL CHRISTMAS BELL MELODY
+   This is an original festive tune, not a copied commercial song.
+*/
 let audioContext = null;
 let musicTimer = null;
 let musicPlaying = false;
 let noteIndex = 0;
+let nextNoteTime = 0;
 
-const festiveNotes = [
-  523.25,659.25,783.99,659.25,
-  587.33,698.46,880.00,698.46,
-  523.25,659.25,783.99,1046.50
+const beat = 0.34;
+
+/* Frequency, duration, and rest after note.
+   The tune uses a festive bell-like melody with phrase breaks. */
+const christmasMelody = [
+  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
+  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
+  [659.25,.24,.04],[783.99,.24,.04],[523.25,.30,.04],
+  [587.33,.24,.04],[659.25,.58,.30],
+
+  [698.46,.24,.04],[698.46,.24,.04],[698.46,.30,.04],
+  [698.46,.24,.04],[698.46,.24,.04],[659.25,.24,.04],
+  [659.25,.24,.04],[659.25,.24,.04],[659.25,.24,.04],
+  [587.33,.24,.04],[587.33,.24,.04],[659.25,.24,.04],
+  [587.33,.42,.04],[783.99,.52,.30],
+
+  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
+  [659.25,.24,.04],[659.25,.24,.04],[659.25,.42,.16],
+  [659.25,.24,.04],[783.99,.24,.04],[523.25,.30,.04],
+  [587.33,.24,.04],[659.25,.58,.30]
 ];
 
-function playNote(frequency,duration=0.22) {
+function playBell(frequency, duration, when) {
   if (!audioContext) return;
 
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
+  const now = when || audioContext.currentTime;
+  const master = audioContext.createGain();
+  const bell = audioContext.createOscillator();
+  const overtone = audioContext.createOscillator();
 
-  oscillator.type = "sine";
-  oscillator.frequency.value = frequency;
+  const envelope = audioContext.createGain();
+  const overtoneEnvelope = audioContext.createGain();
 
-  gain.gain.setValueAtTime(0.0001,audioContext.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.12,audioContext.currentTime+0.025);
-  gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+duration);
+  bell.type = "sine";
+  bell.frequency.setValueAtTime(frequency, now);
 
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
+  overtone.type = "sine";
+  overtone.frequency.setValueAtTime(frequency * 2.01, now);
 
-  oscillator.start();
-  oscillator.stop(audioContext.currentTime+duration+0.03);
+  envelope.gain.setValueAtTime(0.0001, now);
+  envelope.gain.exponentialRampToValueAtTime(0.20, now + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  overtoneEnvelope.gain.setValueAtTime(0.0001, now);
+  overtoneEnvelope.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
+  overtoneEnvelope.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.65);
+
+  master.gain.value = 0.75;
+
+  bell.connect(envelope);
+  overtone.connect(overtoneEnvelope);
+
+  envelope.connect(master);
+  overtoneEnvelope.connect(master);
+  master.connect(audioContext.destination);
+
+  bell.start(now);
+  overtone.start(now);
+
+  bell.stop(now + duration + 0.05);
+  overtone.stop(now + duration + 0.05);
+}
+
+function scheduleChristmasMusic() {
+  if (!musicPlaying || !audioContext) return;
+
+  while (nextNoteTime < audioContext.currentTime + 0.5) {
+    const note = christmasMelody[noteIndex];
+
+    playBell(note[0], note[1], nextNoteTime);
+
+    nextNoteTime += note[1] + note[2] + beat * 0.12;
+    noteIndex++;
+
+    if (noteIndex >= christmasMelody.length) {
+      noteIndex = 0;
+      nextNoteTime += 0.7;
+    }
+  }
 }
 
 async function startMusic() {
   try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
 
     if (!AudioContextClass) {
       throw new Error("Audio is not supported by this browser.");
     }
 
-    if (!audioContext) audioContext = new AudioContextClass();
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+    }
+
     await audioContext.resume();
 
     if (musicPlaying) return;
 
     musicPlaying = true;
     noteIndex = 0;
+    nextNoteTime = audioContext.currentTime + 0.05;
 
-    $("musicStatus").textContent = "Christmas jingle is playing.";
+    $("musicStatus").textContent = "🔔 Christmas bell melody is playing.";
     $("playMusic").textContent = "♫ PLAYING";
 
-    musicTimer = setInterval(() => {
-      if (!musicPlaying) return;
-      playNote(festiveNotes[noteIndex],0.2);
-      noteIndex = (noteIndex+1)%festiveNotes.length;
-    },260);
-
-    playNote(festiveNotes[0],0.2);
+    scheduleChristmasMusic();
+    musicTimer = setInterval(scheduleChristmasMusic, 100);
 
   } catch (error) {
     $("musicStatus").textContent = error.message;
@@ -1097,12 +1187,16 @@ function stopMusic() {
     musicTimer = null;
   }
 
-  $("musicStatus").textContent = "Christmas ringtone stopped.";
+  if (audioContext && audioContext.state === "running") {
+    audioContext.suspend();
+  }
+
+  $("musicStatus").textContent = "Christmas melody stopped.";
   $("playMusic").textContent = "▶ PLAY";
 }
 
-$("playMusic").addEventListener("click",startMusic);
-$("stopMusic").addEventListener("click",stopMusic);
+$("playMusic").addEventListener("click", startMusic);
+$("stopMusic").addEventListener("click", stopMusic);
 
 // SNOW ANIMATION
 (function createSnow() {
@@ -1117,38 +1211,42 @@ $("stopMusic").addEventListener("click",stopMusic);
     width = canvas.width = window.innerWidth;
     height = canvas.height = window.innerHeight;
 
-    const count = Math.min(100,Math.floor(width/9));
+    const count = Math.min(150, Math.floor(width / 6));
 
-    flakes = Array.from({length:count},() => ({
+    flakes = Array.from({length:count}, () => ({
       x:Math.random()*width,
       y:Math.random()*height,
-      radius:Math.random()*2.5+0.7,
-      speed:Math.random()*1.1+0.4,
-      drift:Math.random()*0.7-0.35
+      radius:Math.random()*3+0.7,
+      speed:Math.random()*1.5+0.5,
+      drift:Math.random()*0.9-0.45,
+      opacity:Math.random()*.55+.35
     }));
   }
 
   function draw() {
     ctx.clearRect(0,0,width,height);
-    ctx.fillStyle = "rgba(255,255,255,.8)";
 
     for (const flake of flakes) {
       ctx.beginPath();
+      ctx.fillStyle = `rgba(255,255,255,${flake.opacity})`;
+      ctx.shadowBlur = 5;
+      ctx.shadowColor = "#ffffff";
       ctx.arc(flake.x,flake.y,flake.radius,0,Math.PI*2);
       ctx.fill();
 
       flake.y += flake.speed;
       flake.x += flake.drift;
 
-      if (flake.y>height+5) {
-        flake.y=-5;
-        flake.x=Math.random()*width;
+      if (flake.y > height + 5) {
+        flake.y = -5;
+        flake.x = Math.random()*width;
       }
 
-      if (flake.x>width+5) flake.x=-5;
-      if (flake.x< -5) flake.x=width+5;
+      if (flake.x > width + 5) flake.x = -5;
+      if (flake.x < -5) flake.x = width + 5;
     }
 
+    ctx.shadowBlur = 0;
     requestAnimationFrame(draw);
   }
 
