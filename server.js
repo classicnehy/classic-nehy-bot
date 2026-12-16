@@ -19,7 +19,14 @@ import {
   useSupabaseAuthState,
   clearSupabaseAuthState
 } from "./supabaseAuth.js";
+process.on("unhandledRejection", (reason) => {
+  console.error("UNHANDLED REJECTION DETAILS:", reason);
+  console.error("REJECTION JSON:", JSON.stringify(reason, null, 2));
+});
 
+process.on("uncaughtException", (error) => {
+  console.error("UNCAUGHT EXCEPTION:", error);
+});
 const {
   default: makeWASocket,
   DisconnectReason,
