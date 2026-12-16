@@ -304,7 +304,7 @@ async function startWhatsApp(resetSession = false) {
     });
 
     // ------------------------------------------------
-    // ANTI-CALL
+   // ANTI-CALL
     // ------------------------------------------------
 
     sock.ev.on("call", async calls => {
