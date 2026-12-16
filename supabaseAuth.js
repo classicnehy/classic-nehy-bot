@@ -8,10 +8,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.SUPABASE_URL;
-
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_KEY;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
   throw new Error("Missing Supabase environment variables.");
@@ -24,11 +21,43 @@ const supabase = createClient(supabaseUrl, supabaseKey, {
   }
 });
 
-export async function useSupabaseAuthState(sessionId) {
-  const writeData = async (key, value) => {
-    const serialized = JSON.parse(
-      JSON.stringify(value, BufferJSON.replacer)
+function validateSessionId(sessionId) {
+  if (
+    typeof sessionId !== "string" ||
+    !sessionId.startsWith("unilink-")
+  ) {
+    throw new TypeError(
+      "Invalid WhatsApp session ID. Expected a unilink-userId string."
     );
+  }
+  return sessionId;
+}
+
+function serialize(value) {
+  return JSON.parse(JSON.stringify(value, BufferJSON.replacer));
+}
+
+function deserialize(value) {
+  return JSON.parse(JSON.stringify(value), BufferJSON.reviver);
+}
+
+export async function useSupabaseAuthState(rawSessionId) {
+  const sessionId = validateSessionId(rawSessionId);
+
+  const readData = async (key) => {
+    const { data, error } = await supabase
+      .from("baileys_auth")
+      .select("value")
+      .eq("session_id", sessionId)
+      .eq("key", key)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data ? deserialize(data.value) : null;
+  };
+
+  const writeData = async (key, value) => {
+    const serialized = serialize(value);
 
     const { error } = await supabase
       .from("baileys_auth")
@@ -42,23 +71,6 @@ export async function useSupabaseAuthState(sessionId) {
       );
 
     if (error) throw error;
-  };
-
-  const readData = async (key) => {
-    const { data, error } = await supabase
-      .from("baileys_auth")
-      .select("value")
-      .eq("session_id", sessionId)
-      .eq("key", key)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return null;
-
-    return JSON.parse(
-      JSON.stringify(data.value),
-      BufferJSON.reviver
-    );
   };
 
   const removeData = async (key) => {
@@ -77,18 +89,16 @@ export async function useSupabaseAuthState(sessionId) {
     get: async (type, ids) => {
       const result = {};
 
-      await Promise.all(
-        ids.map(async (id) => {
-          let value = await readData(`${type}-${id}`);
+      await Promise.all(ids.map(async (id) => {
+        const value = await readData(`${type}-${id}`);
 
-          if (type === "app-state-sync-key" && value) {
-            value =
-              proto.Message.AppStateSyncKeyData.fromObject(value);
-          }
-
-          if (value) result[id] = value;
-        })
-      );
+        if (value) {
+          result[id] =
+            type === "app-state-sync-key"
+              ? proto.Message.AppStateSyncKeyData.create(value)
+              : value;
+        }
+      }));
 
       return result;
     },
@@ -113,11 +123,13 @@ export async function useSupabaseAuthState(sessionId) {
 
   return {
     state: { creds, keys },
-    saveCreds: async () => writeData("creds", creds)
+    saveCreds: () => writeData("creds", creds)
   };
 }
 
-export async function clearSupabaseAuthState(sessionId) {
+export async function clearSupabaseAuthState(rawSessionId) {
+  const sessionId = validateSessionId(rawSessionId);
+
   const { error } = await supabase
     .from("baileys_auth")
     .delete()
@@ -125,5 +137,5 @@ export async function clearSupabaseAuthState(sessionId) {
 
   if (error) throw error;
 
-  console.log(`WhatsApp session ${sessionId} cleared.`);
+  console.log("WhatsApp session cleared:", sessionId);
 }
