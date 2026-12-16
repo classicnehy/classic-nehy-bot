@@ -368,7 +368,12 @@ async function startWhatsApp(resetSession = false) {
     isStarting = false;
   }
 }
-
+// CLASSIC NEHY BOT Homepage
+app.get("/", (req, res) => {
+  res.sendFile("index.html", {
+    root: process.cwd()
+  });
+});
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "online",
