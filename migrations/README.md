@@ -1,11 +1,14 @@
 # Database setup for the new dashboard features
 
-Before deploying the automation/activity updates, run both SQL migration files in the Supabase SQL Editor:
+Before deploying the expanded dashboard, run these SQL migration files in the Supabase SQL Editor, in this order:
 
 1. `migrations/20261223_bot_automation_rules.sql`
 2. `migrations/20261223_bot_activity_logs.sql`
+3. `migrations/20261223_assistant_experience.sql`
+4. `migrations/20261223_scheduled_messages.sql`
+5. `migrations/20261223_quick_replies.sql`
 
-Run each file once, in order. The backend uses the existing Supabase service-role key and verifies the signed-in user's token before accessing rows. Row Level Security is enabled on both tables.
+Run each file once. The backend uses the existing Supabase service-role key and verifies the signed-in user's token before accessing account data. The new tables have Row Level Security enabled and are accessed through the authenticated backend.
 
 ## AI auto-replies
 
