@@ -101,7 +101,8 @@ function createInstance(userId) {
     reconnectTimer: null,
     lastError: null,
     manuallyDisconnected: false,
-    generation: 0
+    generation: 0,
+    welcomeMessageSent: false
   };
 }
 
@@ -407,6 +408,26 @@ async function startWhatsApp(instance) {
             userId: instance.userId,
             ownerJid: instance.ownerJid
           }, "CUSTOMER WHATSAPP CONNECTED");
+
+          // Send one connection confirmation to the linked WhatsApp account.
+          // Baileys identifies the linked account by sock.user.id.
+          if (instance.ownerJid && !instance.welcomeMessageSent) {
+            try {
+              await sock.sendMessage(instance.ownerJid, {
+                text: "✅ CLASSIC NEHY BOT connected successfully! Your WhatsApp account is now linked."
+              });
+              instance.welcomeMessageSent = true;
+              logger.info({
+                userId: instance.userId,
+                ownerJid: instance.ownerJid
+              }, "WHATSAPP CONNECTION CONFIRMATION SENT");
+            } catch (messageError) {
+              logger.error({
+                userId: instance.userId,
+                error: getErrorMessage(messageError)
+              }, "WHATSAPP CONNECTION CONFIRMATION FAILED");
+            }
+          }
         }
 
         if (connection === "close") {
