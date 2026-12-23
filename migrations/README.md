@@ -7,6 +7,7 @@ Before deploying the expanded dashboard, run these SQL migration files in the Su
 3. `migrations/20261223_assistant_experience.sql`
 4. `migrations/20261223_scheduled_messages.sql`
 5. `migrations/20261223_quick_replies.sql`
+6. `migrations/20261223_contact_manager.sql`
 
 Run each file once. The backend uses the existing Supabase service-role key and verifies the signed-in user's token before accessing account data. The new tables have Row Level Security enabled and are accessed through the authenticated backend.
 
