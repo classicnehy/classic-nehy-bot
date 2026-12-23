@@ -970,6 +970,40 @@ body.theme-light .command-item p{color:#68718d}
   </div>
 </section>
 
+<section class="card automation-card" id="assistantStudio">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">✦ Assistant & Customer Experience Studio</h2>
+      <p class="card-description">Configure first-contact greetings, away replies and your AI assistant's communication style.</p>
+    </div>
+    <span class="automation-status">Personalized replies</span>
+  </div>
+  <div class="automation-grid">
+    <div class="automation-form">
+      <label class="toggle-row"><span><strong>Welcome message</strong><small>Greet each new direct-chat contact once per active bot session.</small></span><input type="checkbox" id="welcomeEnabled"></label>
+      <label class="field-label" for="welcomeMessage">Welcome message text</label>
+      <textarea id="welcomeMessage" rows="3" maxlength="500">Hello! Thanks for messaging. How can I help you?</textarea>
+    </div>
+    <div class="automation-form">
+      <label class="toggle-row"><span><strong>Away assistant</strong><small>Send an away reply at most once per contact every six hours.</small></span><input type="checkbox" id="awayEnabled"></label>
+      <label class="field-label" for="awayMessage">Away message text</label>
+      <textarea id="awayMessage" rows="3" maxlength="500">Thanks for your message. I am currently away and will reply when I am available.</textarea>
+    </div>
+  </div>
+  <div class="automation-form" style="margin-top:18px;max-width:520px">
+    <label class="field-label" for="aiPersonality">AI assistant personality</label>
+    <select id="aiPersonality">
+      <option value="friendly">Friendly and helpful</option>
+      <option value="professional">Professional</option>
+      <option value="concise">Short and direct</option>
+      <option value="swahili">Kiswahili-first bilingual</option>
+    </select>
+    <button class="primary-btn" id="saveAssistantStudio">SAVE ASSISTANT SETTINGS</button>
+    <div class="message" id="assistantStudioMessage" aria-live="polite"></div>
+  </div>
+  <div class="notice">Welcome and away messages only operate in one-to-one chats. Away mode takes priority over welcome, keyword and AI auto-replies. Welcome greetings reset when the bot process restarts.</div>
+</section>
+
 <section class="card subscription-card">
   <h2 class="card-title">My subscription</h2>
   <p class="card-description">
@@ -1367,6 +1401,11 @@ async function loadSettings() {
     for (const key of ["chatbot","autoviewstatus","autoreactstatus","autotyping","autorecording","autoreact","anticall","antidelete"]) {
       $(key).checked = result.settings?.[key] === true;
     }
+    $("welcomeEnabled").checked = result.settings?.welcomeEnabled === true;
+    $("awayEnabled").checked = result.settings?.awayEnabled === true;
+    $("welcomeMessage").value = result.settings?.welcomeMessage || "Hello! Thanks for messaging. How can I help you?";
+    $("awayMessage").value = result.settings?.awayMessage || "Thanks for your message. I am currently away and will reply when I am available.";
+    $("aiPersonality").value = result.settings?.aiPersonality || "friendly";
   } catch (error) {
     console.error("Settings loading failed:", error);
     $("message").textContent = "Unable to load settings: " + error.message;
@@ -1409,6 +1448,33 @@ $("save").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
     button.textContent = "SAVE SETTINGS";
+  }
+});
+
+$("saveAssistantStudio").addEventListener("click", async () => {
+  const button = $("saveAssistantStudio");
+  const message = $("assistantStudioMessage");
+  button.disabled = true;
+  button.textContent = "SAVING...";
+  try {
+    await backendRequest("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        welcomeEnabled: $("welcomeEnabled").checked,
+        awayEnabled: $("awayEnabled").checked,
+        welcomeMessage: $("welcomeMessage").value.trim(),
+        awayMessage: $("awayMessage").value.trim(),
+        aiPersonality: $("aiPersonality").value
+      })
+    });
+    message.textContent = "Assistant settings saved successfully.";
+    message.style.color = "#65d9ad";
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE ASSISTANT SETTINGS";
   }
 });
 
