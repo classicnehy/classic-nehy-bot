@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#07150f">
-<title>CLASSIC NEHY BOT — Christmas Dashboard</title>
+<meta name="theme-color" content="#090b18">
+<title>CLASSIC NEHY BOT — Control Center</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -485,6 +485,119 @@ input:focus,select:focus{border-color:#35c77a}
   .card{padding:18px}
   .music-card{align-items:flex-start}
 }
+
+/* PREMIUM CONTROL CENTER — visual layer only; existing IDs and handlers stay intact. */
+:root{
+  --bg:#090b18;--panel:#11152a;--panel2:#191f3b;
+  --border:rgba(164,153,255,.17);--red:#8b7cff;--red2:#b5aaff;
+  --green:#8b7cff;--green2:#b5aaff;--white:#f7f7ff;
+  --silver:#c7c9df;--muted:#969bb8;--text:#f5f5ff;
+}
+body{
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(105,82,255,.18),transparent 35%),
+    radial-gradient(ellipse at 92% 12%,rgba(34,125,255,.12),transparent 34%),
+    linear-gradient(145deg,#080a16,#0d1022 55%,#10152b);
+  color:var(--text);
+}
+#snowCanvas,.lights{display:none}
+.header{
+  background:rgba(8,10,24,.88);
+  border-bottom:1px solid rgba(164,153,255,.16);
+  box-shadow:0 8px 35px rgba(0,0,0,.22);
+}
+.brand-icon{
+  background:linear-gradient(145deg,#8b7cff,#4d65df);
+  box-shadow:0 0 24px rgba(139,124,255,.3);
+  border-radius:14px;
+}
+.brand small{color:#aaa0ff}
+.logout{
+  border:1px solid rgba(255,110,130,.35);
+  background:rgba(255,90,120,.1);
+  color:#ff9baa;
+}
+.logout:hover{background:rgba(255,90,120,.2)}
+.container{width:min(1180px,92%);margin:34px auto 60px}
+.welcome{
+  min-height:270px;padding:clamp(25px,4vw,44px);
+  border:1px solid rgba(164,153,255,.22);
+  border-radius:24px;
+  background:
+    radial-gradient(circle at 85% 10%,rgba(111,94,255,.28),transparent 35%),
+    linear-gradient(120deg,#171b3b,#11162e 60%,#101b36);
+  box-shadow:0 22px 60px rgba(0,0,0,.28);
+}
+.christmas-banner-img{display:none}
+.welcome:after{content:"✦";color:rgba(181,170,255,.12);font-size:150px}
+.welcome-label{color:#b9b0ff;letter-spacing:2.4px}
+.welcome h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.2px}
+.welcome p{color:#b9bfd9;max-width:590px}
+.user-info{color:#aeb4d0}
+.user-info strong{color:#f7f7ff}
+.online-dot{background:#55d6a4;box-shadow:0 0 10px #55d6a4}
+.section-heading{font-size:17px;letter-spacing:-.2px;color:#f1f0ff;margin:30px 0 16px}
+.stats{gap:16px}
+.stat-card,.card{
+  background:linear-gradient(145deg,rgba(22,27,55,.96),rgba(15,20,42,.96));
+  border:1px solid rgba(164,153,255,.16);
+  border-radius:19px;
+  box-shadow:0 14px 38px rgba(0,0,0,.18);
+}
+.stat-card{padding:23px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.stat-card:hover,.card:hover{
+  border-color:rgba(164,153,255,.38);
+  box-shadow:0 18px 42px rgba(0,0,0,.25);
+}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-icon{filter:saturate(.8)}
+.stat-value{color:#b5aaff}
+.stat-label,.card-description,.field-label{color:#a3a9c8}
+.cards{gap:18px}
+.card{padding:clamp(20px,3vw,27px)}
+.card-title{font-size:16px;letter-spacing:-.25px;color:#f5f4ff}
+.connection-row{background:rgba(8,12,29,.65);border:1px solid rgba(164,153,255,.14);border-radius:12px}
+.connection-status.connected{color:#5de0ad}
+input,select{
+  background:#0b1025!important;color:#f5f5ff!important;
+  border:1px solid rgba(164,153,255,.22)!important;border-radius:11px!important;
+}
+input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8b7cff!important}
+.primary-btn{
+  background:linear-gradient(110deg,#8b7cff,#586fe7)!important;
+  color:#fff!important;border:1px solid rgba(196,188,255,.35)!important;
+  border-radius:11px!important;box-shadow:0 8px 24px rgba(99,91,230,.2);
+}
+.primary-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.secondary-btn{
+  background:rgba(139,124,255,.1)!important;color:#c4bdff!important;
+  border:1px solid rgba(164,153,255,.25)!important;border-radius:10px!important;
+}
+.code-box,.notice,.plan-info{
+  background:rgba(8,12,29,.55)!important;
+  border:1px solid rgba(164,153,255,.15)!important;border-radius:13px!important;
+}
+.pairing-code{color:#c5bcff!important;letter-spacing:4px}
+.message{color:#b5baff}
+.music-card{margin-top:20px}
+.footer{color:#969bb8;border-top:1px solid rgba(164,153,255,.12)}
+.social-link{background:rgba(139,124,255,.12);border:1px solid rgba(164,153,255,.2)}
+@media(max-width:760px){
+  .header{padding:0 4%;min-height:65px}
+  .container{width:92%;margin:22px auto 42px}
+  .welcome{min-height:0;padding:25px 21px;border-radius:19px}
+  .stats{grid-template-columns:1fr;gap:11px}
+  .stat-card{display:flex;align-items:center;gap:15px;padding:16px}
+  .stat-icon{margin:0;font-size:21px}
+  .stat-value{font-size:23px;margin:0}
+  .stat-label{margin-left:auto;text-align:right}
+  .cards{grid-template-columns:1fr}
+  .user-info{gap:9px;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 
@@ -529,8 +642,8 @@ input:focus,select:focus{border-color:#35c77a}
   >
 
   <div class="welcome-content">
-    <div class="welcome-label">❄ CHRISTMAS EDITION 2026 ❄</div>
-    <h1>Merry Christmas, <span id="username">User</span>! 🎄</h1>
+    <div class="welcome-label">✦ YOUR AUTOMATION CONTROL CENTER</div>
+    <h1>Welcome back, <span id="username">User</span>.</h1>
     <p>
       Welcome to CLASSIC NEHY BOT. Your WhatsApp automation
       control centre. Connect, manage and enjoy your bot.
@@ -548,7 +661,7 @@ input:focus,select:focus{border-color:#35c77a}
   </div>
 </section>
 
-<h2 class="section-heading">🎄 Platform Statistics</h2>
+<h2 class="section-heading">Platform overview</h2>
 
 <section class="stats">
   <div class="stat-card">
@@ -573,7 +686,7 @@ input:focus,select:focus{border-color:#35c77a}
 <section class="cards">
 
   <div class="card">
-    <h2 class="card-title">🎄 WhatsApp Connection</h2>
+    <h2 class="card-title">WhatsApp connection</h2>
     <p class="card-description">
       Connect your WhatsApp account using a pairing code.
     </p>
@@ -597,7 +710,7 @@ input:focus,select:focus{border-color:#35c77a}
     >
 
     <button class="primary-btn" id="generateCode">
-      🎄 GENERATE PAIRING CODE
+      GENERATE PAIRING CODE
     </button>
 
     <div class="code-box">
@@ -645,7 +758,7 @@ input:focus,select:focus{border-color:#35c77a}
 </section>
 
 <section class="card subscription-card">
-  <h2 class="card-title">🎁 My Subscription</h2>
+  <h2 class="card-title">My subscription</h2>
   <p class="card-description">
     View your current account subscription information.
   </p>
@@ -946,7 +1059,7 @@ $("generateCode").addEventListener("click", async () => {
     $("pairingMessage").textContent = "Pairing failed: " + error.message;
 
   } finally {
-    button.textContent = "🎄 GENERATE PAIRING CODE";
+    button.textContent = "GENERATE PAIRING CODE";
     button.disabled = false;
   }
 });
