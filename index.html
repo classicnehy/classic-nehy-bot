@@ -517,6 +517,18 @@ section {
   padding: 25px;
 }
 
+.feature-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.feature-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
 .feature-icon {
   width: 46px;
   height: 46px;
@@ -813,37 +825,37 @@ footer span {
 
     <div class="features-grid">
 
-      <div class="feature">
+      <a class="feature feature-link" href="dashboard.html#bot-settings" aria-label="Open Custom Bot Settings">
         <div class="feature-icon">⚙️</div>
         <h3>Custom Bot Settings</h3>
         <p>Switch between Public and Private modes, change prefixes, and toggle features live.</p>
       </div>
 
-      <div class="feature">
+      <a class="feature feature-link" href="dashboard.html#bot-settings" aria-label="Open Smart Auto-Reply">
         <div class="feature-icon">🤖</div>
         <h3>Smart Auto-Reply</h3>
         <p>Set instant keyword triggers and welcome messages for groups and private chats.</p>
       </div>
 
-      <div class="feature">
+      <a class="feature feature-link" href="dashboard.html#ai-assistant" aria-label="Open AI Chat Assistant">
         <div class="feature-icon">✨</div>
         <h3>AI Chat Assistant</h3>
         <p>Connect AI models to answer questions, summarize texts, and chat naturally.</p>
       </div>
 
-      <div class="feature">
+      <a class="feature feature-link" href="dashboard.html#platform-stats" aria-label="Open Activity Dashboard">
         <div class="feature-icon">📊</div>
         <h3>Activity Dashboard</h3>
         <p>Track connected sessions, message logs, and server health from any browser.</p>
       </div>
 
-      <div class="feature">
+      <a class="feature feature-link" href="auth.html" aria-label="Open Multi-User Support">
         <div class="feature-icon">👥</div>
         <h3>Multi-User Support</h3>
         <p>Allow registered users to link their own numbers with isolated settings.</p>
       </div>
 
-      <div class="feature">
+      <a class="feature feature-link" href="dashboard.html#security-info" aria-label="Open Encrypted Sessions">
         <div class="feature-icon">🔐</div>
         <h3>Encrypted Sessions</h3>
         <p>Protected authentication powered by Supabase so your linked session stays safe.</p>
