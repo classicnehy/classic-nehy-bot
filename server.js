@@ -299,10 +299,15 @@ async function setBotModeInDb(mode, instance) {
 }
 
 async function recordActivity(instance, eventType) {
-  const { error } = await supabase
-    .from("bot_activity_logs")
-    .insert({ user_id: instance.userId, event_type: eventType });
-  if (error) {
+  try {
+    const { error } = await supabase
+      .from("bot_activity_logs")
+      .insert({ user_id: instance.userId, event_type: eventType });
+    if (error) {
+      logger.warn({ userId: instance.userId, error: getErrorMessage(error) },
+        "ACTIVITY EVENT SAVE FAILED");
+    }
+  } catch (error) {
     logger.warn({ userId: instance.userId, error: getErrorMessage(error) },
       "ACTIVITY EVENT SAVE FAILED");
   }
