@@ -120,7 +120,9 @@ function createInstance(userId) {
     generation: 0,
     welcomeMessageSent: false,
     automationRules: [],
-    autoReplyCooldowns: new Map()
+    autoReplyCooldowns: new Map(),
+    awayReplyCooldowns: new Map(),
+    welcomedContacts: new Set()
   };
 }
 
@@ -262,6 +264,11 @@ async function loadSettings(instance) {
 
   if (data.mode) instance.state.mode = data.mode;
   if (data.prefix) instance.state.prefix = data.prefix;
+  if (typeof data.welcome_enabled === "boolean") instance.state.welcomeEnabled = data.welcome_enabled;
+  if (typeof data.away_enabled === "boolean") instance.state.awayEnabled = data.away_enabled;
+  if (typeof data.welcome_message === "string") instance.state.welcomeMessage = data.welcome_message;
+  if (typeof data.away_message === "string") instance.state.awayMessage = data.away_message;
+  if (["friendly", "professional", "concise", "swahili"].includes(data.ai_personality)) instance.state.aiPersonality = data.ai_personality;
 
   const keys = [
     "autoviewstatus",
@@ -295,7 +302,12 @@ async function saveSettings(instance) {
     autoreact: state.autoreact,
     anticall: state.anticall,
     antidelete: state.antidelete,
-    chatbot: state.chatbot
+    chatbot: state.chatbot,
+    welcome_enabled: state.welcomeEnabled === true,
+    away_enabled: state.awayEnabled === true,
+    welcome_message: String(state.welcomeMessage || "Hello! Thanks for messaging. How can I help you?").slice(0, 500),
+    away_message: String(state.awayMessage || "Thanks for your message. I am currently away and will reply when I am available.").slice(0, 500),
+    ai_personality: ["friendly", "professional", "concise", "swahili"].includes(state.aiPersonality) ? state.aiPersonality : "friendly"
   };
 
   const { error } = await supabase
@@ -341,7 +353,7 @@ async function loadAutomationRules(instance) {
   return instance.automationRules;
 }
 
-async function generateAutoReply(prompt) {
+async function generateAutoReply(prompt, personality = "friendly") {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("AI service is not configured.");
   }
@@ -353,7 +365,12 @@ async function generateAutoReply(prompt) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "You are a helpful WhatsApp assistant. Reply naturally and concisely. If appropriate, you may respond in the language used by the sender. Do not claim to be a human." }]
+          parts: [{ text: ({
+            friendly: "You are a friendly, helpful WhatsApp assistant. Be warm, natural and concise. Match the sender's language when practical. Do not claim to be human.",
+            professional: "You are a professional WhatsApp assistant. Be respectful, clear and accurate. Match the sender's language when practical. Do not claim to be human.",
+            concise: "You are a concise WhatsApp assistant. Answer directly in a few sentences and match the sender's language when practical. Do not claim to be human.",
+            swahili: "You are a helpful bilingual WhatsApp assistant. Prefer clear, natural Kiswahili, but answer in English when the sender uses English. Do not claim to be human."
+          })[personality] || "You are a helpful WhatsApp assistant. Reply naturally and concisely. Do not claim to be a human." }]
         },
         contents: [{ role: "user", parts: [{ text: prompt.slice(0, 1200) }] }],
         generationConfig: { maxOutputTokens: 350, temperature: 0.7 }
@@ -672,13 +689,33 @@ async function startWhatsApp(instance) {
                   continue;
                 }
 
+                if (instance.state.awayEnabled) {
+                  const lastAwayAt = instance.awayReplyCooldowns.get(remoteJid) || 0;
+                  if (now - lastAwayAt >= 6 * 60 * 60 * 1000) {
+                    instance.awayReplyCooldowns.set(remoteJid, now);
+                    await sock.sendMessage(remoteJid, {
+                      text: instance.state.awayMessage || "Thanks for your message. I am currently away and will reply when I am available."
+                    }, { quoted: msg });
+                    void recordActivity(instance, "away_reply_sent");
+                  }
+                  continue;
+                }
+
+                if (instance.state.welcomeEnabled && !instance.welcomedContacts.has(remoteJid)) {
+                  instance.welcomedContacts.add(remoteJid);
+                  await sock.sendMessage(remoteJid, {
+                    text: instance.state.welcomeMessage || "Hello! Thanks for messaging. How can I help you?"
+                  }, { quoted: msg });
+                  void recordActivity(instance, "welcome_message_sent");
+                }
+
                 if (instance.state.chatbot && process.env.GEMINI_API_KEY) {
                   instance.autoReplyCooldowns.set(remoteJid, now);
                   try {
                     if (instance.state.autotyping) {
                       await sock.sendPresenceUpdate("composing", remoteJid);
                     }
-                    const answer = await generateAutoReply(trimmedMessage);
+                    const answer = await generateAutoReply(trimmedMessage, instance.state.aiPersonality);
                     await sock.sendMessage(remoteJid, {
                       text: answer
                     }, { quoted: msg });
@@ -1242,7 +1279,12 @@ app.get(
           autoreact: instance.state.autoreact,
           anticall: instance.state.anticall,
           antidelete: instance.state.antidelete,
-          chatbot: instance.state.chatbot
+          chatbot: instance.state.chatbot,
+          welcomeEnabled: instance.state.welcomeEnabled === true,
+          awayEnabled: instance.state.awayEnabled === true,
+          welcomeMessage: instance.state.welcomeMessage || "Hello! Thanks for messaging. How can I help you?",
+          awayMessage: instance.state.awayMessage || "Thanks for your message. I am currently away and will reply when I am available.",
+          aiPersonality: instance.state.aiPersonality || "friendly"
         }
       });
 
@@ -1277,7 +1319,12 @@ app.post(
         "autoreact",
         "anticall",
         "antidelete",
-        "chatbot"
+        "chatbot",
+        "welcomeEnabled",
+        "awayEnabled",
+        "welcomeMessage",
+        "awayMessage",
+        "aiPersonality"
       ];
 
       for (const key of allowed) {
@@ -1303,6 +1350,22 @@ app.post(
 
           instance.state.prefix = prefix;
 
+        } else if (key === "welcomeEnabled" || key === "awayEnabled") {
+          if (typeof req.body[key] !== "boolean") {
+            return res.status(400).json({ error: `Invalid value for ${key}.` });
+          }
+          instance.state[key] = req.body[key];
+        } else if (key === "welcomeMessage" || key === "awayMessage") {
+          const value = String(req.body[key] || "").trim();
+          if (!value || value.length > 500) {
+            return res.status(400).json({ error: `${key} must contain 1 to 500 characters.` });
+          }
+          instance.state[key] = value;
+        } else if (key === "aiPersonality") {
+          if (!["friendly", "professional", "concise", "swahili"].includes(req.body[key])) {
+            return res.status(400).json({ error: "Invalid AI personality." });
+          }
+          instance.state.aiPersonality = req.body[key];
         } else {
           if (typeof req.body[key] !== "boolean") {
             return res.status(400).json({
