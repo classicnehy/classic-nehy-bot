@@ -890,12 +890,19 @@ app.get("/api/activity", authenticate, async (req, res) => {
   }
 });
 
-app.get("/api/ai/status", authenticate, (req, res) => {
-  res.json({
-    success: true,
-    configured: Boolean(process.env.GEMINI_API_KEY),
-    enabled: getInstance(req.user.id).state.chatbot
-  });
+app.get("/api/ai/status", authenticate, async (req, res) => {
+  try {
+    const instance = getInstance(req.user.id);
+    await loadSettings(instance);
+    res.json({
+      success: true,
+      configured: Boolean(process.env.GEMINI_API_KEY),
+      enabled: instance.state.chatbot
+    });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "AI STATUS LOAD FAILED");
+    res.status(500).json({ error: "Unable to load AI status." });
+  }
 });
 
 // --------------------------------------------------
