@@ -1055,6 +1055,36 @@ body.theme-light .command-item p{color:#68718d}
   </div>
 </section>
 
+<section class="card automation-card" id="contactBook">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">♙ Contact Manager</h2>
+      <p class="card-description">Keep a private contact list with labels and notes. Contacts are visible only to your signed-in account.</p>
+    </div>
+    <button class="secondary-btn" id="refreshContacts">REFRESH</button>
+  </div>
+  <div class="automation-grid">
+    <div class="automation-form">
+      <label class="field-label" for="contactName">Contact name</label>
+      <input id="contactName" maxlength="80" placeholder="Full name or business">
+      <label class="field-label" for="contactPhone">WhatsApp number with country code</label>
+      <input id="contactPhone" type="tel" inputmode="numeric" placeholder="2557XXXXXXXX">
+      <label class="field-label" for="contactTags">Labels</label>
+      <input id="contactTags" maxlength="120" placeholder="Customer, Student, Supplier">
+      <label class="field-label" for="contactNotes">Notes (optional)</label>
+      <textarea id="contactNotes" rows="3" maxlength="500" placeholder="Short notes about this contact..."></textarea>
+      <button class="primary-btn" id="saveContact">SAVE CONTACT</button>
+      <div class="message" id="contactMessage" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="rules-title">Saved contacts</div>
+      <input id="contactSearch" type="search" placeholder="Search name, number or label..." aria-label="Search contacts">
+      <div id="contactList" class="rules-list"><div class="empty-rules">Loading contacts...</div></div>
+    </div>
+  </div>
+  <div class="notice">This is a private address book. Saving a contact does not send them a message or automatically add them to broadcasts.</div>
+</section>
+
 <section class="card subscription-card">
   <h2 class="card-title">My subscription</h2>
   <p class="card-description">
@@ -1803,6 +1833,106 @@ $("saveQuickReply").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
     button.textContent = "SAVE REPLY TEMPLATE";
+  }
+});
+
+// CONTACT MANAGER
+let contactCache = [];
+function renderContacts() {
+  const list = $("contactList");
+  const query = $("contactSearch").value.trim().toLowerCase();
+  const contacts = contactCache.filter(c =>
+    [c.display_name, c.phone_number, c.tags, c.notes].some(v => String(v || "").toLowerCase().includes(query))
+  );
+  list.replaceChildren();
+  if (!contacts.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-rules";
+    empty.textContent = query ? "No contacts match your search." : "No saved contacts yet.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const contact of contacts) {
+    const item = document.createElement("div");
+    item.className = "rule-item";
+    const info = document.createElement("div");
+    info.className = "rule-copy";
+    const title = document.createElement("div");
+    title.className = "rule-trigger";
+    title.textContent = contact.display_name;
+    const body = document.createElement("div");
+    body.className = "rule-response";
+    body.textContent = contact.phone_number + (contact.tags ? " · " + contact.tags : "") + (contact.notes ? " · " + contact.notes : "");
+    info.append(title, body);
+    const actions = document.createElement("div");
+    actions.style.display = "grid";
+    actions.style.gap = "6px";
+    const use = document.createElement("button");
+    use.className = "secondary-btn";
+    use.type = "button";
+    use.textContent = "USE IN SCHEDULER";
+    use.addEventListener("click", () => {
+      $("scheduleRecipient").value = contact.phone_number;
+      $("schedulerStudio").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    const remove = document.createElement("button");
+    remove.className = "rule-delete";
+    remove.type = "button";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await backendRequest("/api/contacts/" + encodeURIComponent(contact.id), { method: "DELETE" });
+        await loadContacts();
+      } catch (error) {
+        $("contactMessage").textContent = error.message;
+        remove.disabled = false;
+      }
+    });
+    actions.append(use, remove);
+    item.append(info, actions);
+    list.appendChild(item);
+  }
+}
+async function loadContacts() {
+  try {
+    const result = await backendRequest("/api/contacts");
+    contactCache = result.contacts || [];
+    renderContacts();
+  } catch (error) {
+    $("contactList").textContent = "Unable to load contacts: " + error.message;
+  }
+}
+$("refreshContacts").addEventListener("click", loadContacts);
+$("contactSearch").addEventListener("input", renderContacts);
+$("saveContact").addEventListener("click", async () => {
+  const button = $("saveContact");
+  const message = $("contactMessage");
+  button.disabled = true;
+  button.textContent = "SAVING...";
+  try {
+    await backendRequest("/api/contacts", {
+      method: "POST",
+      body: JSON.stringify({
+        displayName: $("contactName").value,
+        phoneNumber: $("contactPhone").value,
+        tags: $("contactTags").value,
+        notes: $("contactNotes").value
+      })
+    });
+    $("contactName").value = "";
+    $("contactPhone").value = "";
+    $("contactTags").value = "";
+    $("contactNotes").value = "";
+    message.textContent = "Contact saved.";
+    message.style.color = "#65d9ad";
+    await loadContacts();
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE CONTACT";
   }
 });
 
