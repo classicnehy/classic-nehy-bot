@@ -10,3 +10,5 @@ create table if not exists public.bot_quick_replies (
 
 create index if not exists bot_quick_replies_user_idx
   on public.bot_quick_replies (user_id, created_at desc);
+
+alter table public.bot_quick_replies enable row level security;
