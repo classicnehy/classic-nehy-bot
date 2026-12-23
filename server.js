@@ -347,7 +347,7 @@ async function generateAutoReply(prompt) {
   }
 
   const answer = result?.candidates?.[0]?.content?.parts
-    ?.map(part => part.text || "").join("\\n").trim();
+    ?.map(part => part.text || "").join("\n").trim();
 
   if (!answer) throw new Error("AI provider returned an empty response.");
   return answer.slice(0, 3000);
