@@ -18,3 +18,5 @@ create index if not exists bot_scheduled_messages_due_idx
 
 create index if not exists bot_scheduled_messages_user_idx
   on public.bot_scheduled_messages (user_id, scheduled_at desc);
+
+alter table public.bot_scheduled_messages enable row level security;
