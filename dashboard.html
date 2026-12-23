@@ -653,6 +653,19 @@ body.theme-light .rule-item,body.theme-light .activity-summary>div{background:#f
 body.theme-light .activity-event{border-bottom-color:#e4e8f2}
 body.theme-light .footer{color:#66708d}
 
+
+.command-library{margin-top:20px}
+.command-filters{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:16px 0}
+.command-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.command-item{background:rgba(8,12,29,.48);border:1px solid rgba(164,153,255,.14);border-radius:12px;padding:13px}
+.command-item strong{display:block;color:#d3cdff;font-size:12px}
+.command-item p{font-size:11px;color:#9ba2c2;line-height:1.5;margin:6px 0 10px}
+.command-item button{border:1px solid rgba(164,153,255,.22);background:rgba(139,124,255,.1);color:#c5bcff;border-radius:8px;padding:7px 10px;font-size:10px}
+body.theme-light .command-item{background:#f8f9fd;border-color:#e1e6f3}
+body.theme-light .command-item strong{color:#353d68}
+body.theme-light .command-item p{color:#68718d}
+@media(max-width:600px){.command-filters{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -878,6 +891,29 @@ body.theme-light .footer{color:#66708d}
   <div class="message" id="activityMessage" aria-live="polite"></div>
 </section>
 
+<section class="card command-library" id="commandLibrary">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">Command Library</h2>
+      <p class="card-description">Search implemented bot commands and copy their usage examples.</p>
+    </div>
+  </div>
+  <div class="command-filters">
+    <input id="commandSearch" type="search" placeholder="Search commands or descriptions...">
+    <select id="commandCategory">
+      <option value="all">All categories</option>
+      <option value="general">General</option>
+      <option value="settings">Settings</option>
+      <option value="groups">Groups</option>
+      <option value="ai">AI & tools</option>
+      <option value="media">Media</option>
+      <option value="fun">Fun & games</option>
+    </select>
+  </div>
+  <div id="commandList" class="command-grid"></div>
+  <div class="message" id="commandMessage" aria-live="polite"></div>
+</section>
+
 <section class="cards account-tools" id="accountTools">
   <div class="card">
     <h2 class="card-title">Personalization Center</h2>
@@ -1081,6 +1117,7 @@ async function start() {
 
   currentUser = session.user;
   initializeAppearance();
+  renderCommandLibrary();
 
   $("email").textContent = currentUser.email || "No email";
 
@@ -1395,6 +1432,51 @@ async function deleteAutomationRule(id, button) {
 }
 
 $("refreshAutomationRules").addEventListener("click", loadAutomationRules);
+
+// COMMAND LIBRARY
+const commandCatalog = [["menu","general","Show all available commands","menu"],["help","general","Display the help menu","help"],["ping","general","Check bot response speed","ping"],["alive","general","Check whether the bot is online","alive"],["runtime","general","Show current bot mode and prefix","runtime"],["owner","general","Show platform support contact","owner"],["mode","settings","Change private or public mode (owner only)","mode public"],["setprefix","settings","Change the command prefix (owner only)","setprefix !"],["settings","settings","Show current bot settings","settings"],["autoviewstatus","settings","Toggle automatic status viewing","autoviewstatus"],["autoreactstatus","settings","Toggle status reactions","autoreactstatus"],["autotyping","settings","Toggle typing presence","autotyping"],["autorecording","settings","Toggle recording presence","autorecording"],["autoreact","settings","Toggle automatic reactions","autoreact"],["anticall","settings","Toggle incoming-call rejection","anticall"],["antidelete","settings","Toggle anti-delete support","antidelete"],["chatbot","ai","Toggle AI chatbot auto-replies","chatbot"],["ai","ai","Ask the configured Gemini assistant","ai Explain photosynthesis"],["weather","ai","Get weather for a location","weather Dar es Salaam"],["calc","ai","Calculate a mathematical expression","calc (12+8)*3"],["translate","ai","Translate text to a target language code","translate sw Hello"],["wiki","ai","Get a Wikipedia summary","wiki Tanzania"],["qr","ai","Create a QR code from text","qr Hello"],["shorturl","ai","Shorten a web link","shorturl https://example.com"],["sticker","media","Reply to an image or short video to make a sticker","sticker"],["save","media","Save supported quoted media to your linked account","save"],["poststatus","media","Post a text status","poststatus Hello everyone"],["kick","groups","Remove a participant (admin permissions required)","kick @user"],["add","groups","Add a participant (group permissions apply)","add 2557XXXXXXXX"],["promote","groups","Promote a participant to group admin","promote @user"],["demote","groups","Remove a participant's group admin role","demote @user"],["antilink","groups","Configure group anti-link protection","antilink"],["welcome","groups","Toggle group welcome messages","welcome"],["goodbye","groups","Toggle group goodbye messages","goodbye"],["poll","groups","Create a group poll","poll Question | Option 1 | Option 2"],["tagall","groups","Mention group participants","tagall"],["groupinfo","groups","Show group information","groupinfo"],["dice","fun","Roll a six-sided die","dice"],["coin","fun","Flip a coin","coin"],["8ball","fun","Ask the magic 8-ball","8ball Will it rain?"],["rps","fun","Play rock-paper-scissors","rps rock"],["riddle","fun","Get a riddle","riddle"],["joke","fun","Get a joke","joke"],["fact","fun","Get a random fact","fact"],["quote","fun","Get an inspirational quote","quote"]];
+function renderCommandLibrary() {
+  const query = $("commandSearch").value.trim().toLowerCase();
+  const category = $("commandCategory").value;
+  const list = $("commandList");
+  list.replaceChildren();
+  const filtered = commandCatalog.filter(([name, group, description]) =>
+    (category === "all" || category === group) &&
+    (name.includes(query) || description.toLowerCase().includes(query))
+  );
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-rules";
+    empty.textContent = "No matching commands found.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const [name, group, description, example] of filtered) {
+    const card = document.createElement("div");
+    card.className = "command-item";
+    const title = document.createElement("strong");
+    title.textContent = "." + name + " · " + group;
+    const detail = document.createElement("p");
+    detail.textContent = description;
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "COPY EXAMPLE";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("." + example);
+        $("commandMessage").textContent = "Copied ." + example;
+        $("commandMessage").style.color = "#65d9ad";
+      } catch {
+        $("commandMessage").textContent = "Clipboard access is unavailable in this browser.";
+        $("commandMessage").style.color = "#ff9baa";
+      }
+    });
+    card.append(title, detail, copy);
+    list.appendChild(card);
+  }
+}
+$("commandSearch").addEventListener("input", renderCommandLibrary);
+$("commandCategory").addEventListener("change", renderCommandLibrary);
 
 // PERSONALIZATION
 function applyAppearance(theme, accent) {
