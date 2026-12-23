@@ -883,7 +883,7 @@ body.theme-light .command-item p{color:#68718d}
   <div class="automation-heading">
     <div>
       <h2 class="card-title">Activity Dashboard</h2>
-      <p class="card-description">Recent bot events for your account. Message contents are not stored here.</p>
+      <p class="card-description">Latest 40 bot events for your account. Message bodies are not included in this activity feed.</p>
     </div>
     <button class="secondary-btn" id="refreshActivity">REFRESH</button>
   </div>
@@ -1322,6 +1322,7 @@ $("save").addEventListener("click", async () => {
     $("message").textContent =
       result.message || "Settings saved successfully.";
     $("message").style.color = "#55e69a";
+    await loadAutomationRules();
 
   } catch (error) {
     $("message").textContent = error.message;
