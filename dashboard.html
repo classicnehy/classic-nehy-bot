@@ -605,6 +605,25 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
 .toggle-row small{display:block;color:#9299ba;font-size:10px;line-height:1.5;margin-top:4px}
 .toggle-row input{width:19px;height:19px;accent-color:#8b7cff;flex:0 0 auto}
 
+
+.automation-card{margin-top:20px}
+.automation-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:20px}
+.automation-status{font-size:11px;color:#9ea5c6;padding:7px 10px;border:1px solid rgba(164,153,255,.2);border-radius:20px}
+.automation-status.ready{color:#65d9ad;border-color:rgba(101,217,173,.3)}
+.automation-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.automation-form{display:grid;gap:10px;align-content:start}
+.automation-form textarea{width:100%;resize:vertical;min-height:100px;padding:13px;background:#0b1025;color:#f5f5ff;border:1px solid rgba(164,153,255,.22);border-radius:11px;font:inherit}
+.automation-form textarea:focus{outline:2px solid rgba(139,124,255,.35)}
+.rules-title{font-size:12px;font-weight:700;color:#d8d5ff;margin-bottom:10px}
+.rules-list{display:grid;gap:9px;max-height:300px;overflow:auto;margin-bottom:12px}
+.rule-item{padding:12px;border:1px solid rgba(164,153,255,.15);border-radius:12px;background:rgba(8,12,29,.45);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rule-copy{min-width:0}
+.rule-trigger{font-size:12px;font-weight:700;color:#d3cdff;overflow-wrap:anywhere}
+.rule-response{font-size:11px;color:#a8aecb;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rule-delete{border:1px solid rgba(255,110,130,.25);background:rgba(255,90,120,.08);color:#ff9baa;border-radius:8px;padding:7px 9px;font-size:10px;flex:0 0 auto}
+.empty-rules{font-size:12px;color:#9299ba;padding:16px;border:1px dashed rgba(164,153,255,.2);border-radius:11px}
+@media(max-width:760px){.automation-grid{grid-template-columns:1fr}.automation-heading{flex-direction:column}}
+
 </style>
 </head>
 
@@ -778,6 +797,39 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
     </div>
   </div>
 
+</section>
+
+<section class="card automation-card" id="automationStudio">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">✦ Smart Automation Studio</h2>
+      <p class="card-description">Create keyword replies and control your AI assistant.</p>
+    </div>
+    <span class="automation-status" id="aiStatus">Checking AI...</span>
+  </div>
+
+  <div class="automation-grid">
+    <div class="automation-form">
+      <label class="field-label" for="automationTrigger">Keyword or phrase</label>
+      <input id="automationTrigger" type="text" maxlength="80" placeholder="e.g. opening hours">
+      <label class="field-label" for="automationResponse">Automatic reply</label>
+      <textarea id="automationResponse" rows="4" maxlength="1000" placeholder="Write the reply users should receive..."></textarea>
+      <button class="primary-btn" id="addAutomationRule">ADD AUTOMATION RULE</button>
+      <div class="message" id="automationMessage" aria-live="polite"></div>
+    </div>
+    <div class="automation-rules">
+      <div class="rules-title">Your keyword rules</div>
+      <div id="automationRulesList" class="rules-list">
+        <div class="empty-rules">Loading your rules...</div>
+      </div>
+      <button class="secondary-btn" id="refreshAutomationRules">REFRESH RULES</button>
+    </div>
+  </div>
+  <div class="notice">
+    Keyword replies work in one-to-one chats only. AI auto-replies are optional:
+    enable “AI chatbot” in Bot Settings and configure GEMINI_API_KEY on Render.
+    A 15-second per-contact cooldown helps prevent repeated replies.
+  </div>
 </section>
 
 <section class="card subscription-card">
@@ -1159,6 +1211,111 @@ $("save").addEventListener("click", async () => {
   }
 });
 
+// SMART AUTOMATION STUDIO
+function renderAutomationRules(rules) {
+  const list = $("automationRulesList");
+  list.replaceChildren();
+
+  if (!rules?.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-rules";
+    empty.textContent = "No keyword rules yet. Add your first rule above.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const rule of rules) {
+    const item = document.createElement("div");
+    item.className = "rule-item";
+    const copy = document.createElement("div");
+    copy.className = "rule-copy";
+    const trigger = document.createElement("div");
+    trigger.className = "rule-trigger";
+    trigger.textContent = "When message contains: " + rule.trigger_text;
+    const response = document.createElement("div");
+    response.className = "rule-response";
+    response.textContent = rule.response_text;
+    copy.append(trigger, response);
+
+    const remove = document.createElement("button");
+    remove.className = "rule-delete";
+    remove.type = "button";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", () => deleteAutomationRule(rule.id, remove));
+
+    item.append(copy, remove);
+    list.appendChild(item);
+  }
+}
+
+async function loadAutomationRules() {
+  try {
+    const [rulesResult, aiResult] = await Promise.all([
+      backendRequest("/api/automation/rules"),
+      backendRequest("/api/ai/status")
+    ]);
+    renderAutomationRules(rulesResult.rules || []);
+    const aiStatus = $("aiStatus");
+    aiStatus.textContent = aiResult.configured
+      ? (aiResult.enabled ? "AI configured · enabled" : "AI configured · off")
+      : "AI key required";
+    aiStatus.classList.toggle("ready", Boolean(aiResult.configured));
+  } catch (error) {
+    $("automationMessage").textContent = "Unable to load automation: " + error.message;
+    $("automationMessage").style.color = "#ff9baa";
+    $("automationRulesList").textContent = "Automation rules could not be loaded.";
+  }
+}
+
+$("addAutomationRule").addEventListener("click", async () => {
+  const button = $("addAutomationRule");
+  const trigger = $("automationTrigger").value.trim();
+  const response = $("automationResponse").value.trim();
+  if (!trigger || !response) {
+    $("automationMessage").textContent = "Enter both a trigger and an automatic reply.";
+    $("automationMessage").style.color = "#ff9baa";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "ADDING...";
+  try {
+    const result = await backendRequest("/api/automation/rules", {
+      method: "POST",
+      body: JSON.stringify({ trigger, response })
+    });
+    renderAutomationRules(result.rules || []);
+    $("automationTrigger").value = "";
+    $("automationResponse").value = "";
+    $("automationMessage").textContent = "Automation rule added.";
+    $("automationMessage").style.color = "#65d9ad";
+  } catch (error) {
+    $("automationMessage").textContent = error.message;
+    $("automationMessage").style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "ADD AUTOMATION RULE";
+  }
+});
+
+async function deleteAutomationRule(id, button) {
+  button.disabled = true;
+  try {
+    const result = await backendRequest("/api/automation/rules/" + encodeURIComponent(id), {
+      method: "DELETE"
+    });
+    renderAutomationRules(result.rules || []);
+    $("automationMessage").textContent = "Automation rule deleted.";
+    $("automationMessage").style.color = "#65d9ad";
+  } catch (error) {
+    $("automationMessage").textContent = error.message;
+    $("automationMessage").style.color = "#ff9baa";
+    button.disabled = false;
+  }
+}
+
+$("refreshAutomationRules").addEventListener("click", loadAutomationRules);
+
 // SUBSCRIPTION
 async function loadSubscription() {
   try {
@@ -1320,6 +1477,7 @@ async function initializeDashboard() {
   await Promise.all([
     checkBackend(),
     loadSettings(),
+    loadAutomationRules(),
     loadSubscription()
   ]);
 
