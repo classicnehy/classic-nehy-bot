@@ -550,7 +550,7 @@ input:focus,select:focus{border-color:#35c77a}
 
 <h2 class="section-heading">🎄 Platform Statistics</h2>
 
-<section class="stats" id="platform-stats">
+<section class="stats">
   <div class="stat-card">
     <div class="stat-icon">🤖</div>
     <div class="stat-value" id="botsPaired">—</div>
@@ -619,7 +619,7 @@ input:focus,select:focus{border-color:#35c77a}
     </div>
   </div>
 
-  <div class="card" id="bot-settings">
+  <div class="card">
     <h2 class="card-title">⚙️ Bot Settings</h2>
     <p class="card-description">
       Configure the basic behaviour of your WhatsApp bot.
@@ -642,32 +642,6 @@ input:focus,select:focus{border-color:#35c77a}
     </div>
   </div>
 
-</section>
-
-<section class="card subscription-card" id="ai-assistant">
-  <h2 class="card-title">✨ AI Chat Assistant</h2>
-  <p class="card-description">
-    The AI assistant is not connected yet. No AI provider or chat endpoint
-    is currently configured, so this feature cannot answer messages yet.
-  </p>
-  <div class="notice">
-    This feature is not active. It will be enabled after an AI provider,
-    secure server-side API configuration, and message-handling workflow
-    are implemented.
-  </div>
-</section>
-
-<section class="card subscription-card" id="security-info">
-  <h2 class="card-title">🔐 Session Security</h2>
-  <p class="card-description">
-    Account sign-in is handled by Supabase. WhatsApp session credentials
-    are stored in the Supabase baileys_auth table for each account.
-  </p>
-  <div class="notice">
-    Keep your account password and login session private. The platform
-    should not be described as end-to-end encrypted until encryption
-    at rest and key-management settings have been independently verified.
-  </div>
 </section>
 
 <section class="card subscription-card">
