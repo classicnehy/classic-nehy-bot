@@ -646,7 +646,9 @@ async function startWhatsApp(instance) {
 
             const prefix = instance.state.prefix || ".";
             const trimmedMessage = message.trim();
-            const isDirectChat = remoteJid.endsWith("@s.whatsapp.net");
+            const isDirectChat =
+              remoteJid.endsWith("@s.whatsapp.net") ||
+              remoteJid.endsWith("@lid");
 
             // Keyword automations and AI auto-replies are opt-in.
             // They only answer direct chats, never groups or broadcast lists.
