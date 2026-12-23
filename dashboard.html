@@ -1137,24 +1137,29 @@ document.getElementById("stopMusic").onclick = () => {
 })();
 
 // LOG OUT
-$("logout").addEventListener("click",async () => {
+$("logout").addEventListener("click", async () => {
   const button = $("logout");
-
   button.disabled = true;
   button.textContent = "LOGGING OUT...";
 
-  stopMusic();
-
   try {
-    const {error} = await client.auth.signOut();
+    // Stop the dashboard audio safely. The previous stopMusic()
+    // call referenced a function that was never defined.
+    if (typeof christmasAudio !== "undefined") {
+      christmasAudio.pause();
+      christmasAudio.currentTime = 0;
+    }
+
+    const { error } = await client.auth.signOut({ scope: "local" });
     if (error) throw error;
 
-    location.replace("auth.html");
-
+    // Replace the protected page after Supabase clears the local session.
+    window.location.replace("auth.html");
   } catch (error) {
-    alert("Logout failed: "+error.message);
-    button.disabled=false;
-    button.textContent="LOG OUT";
+    console.error("Logout failed:", error);
+    button.disabled = false;
+    button.textContent = "LOG OUT";
+    alert("Logout failed: " + (error.message || "Please try again."));
   }
 });
 
