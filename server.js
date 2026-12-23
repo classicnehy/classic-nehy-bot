@@ -298,6 +298,16 @@ async function setBotModeInDb(mode, instance) {
   await saveSettings(instance);
 }
 
+async function recordActivity(instance, eventType) {
+  const { error } = await supabase
+    .from("bot_activity_logs")
+    .insert({ user_id: instance.userId, event_type: eventType });
+  if (error) {
+    logger.warn({ userId: instance.userId, error: getErrorMessage(error) },
+      "ACTIVITY EVENT SAVE FAILED");
+  }
+}
+
 async function loadAutomationRules(instance) {
   const { data, error } = await supabase
     .from("bot_automation_rules")
@@ -605,6 +615,7 @@ async function startWhatsApp(instance) {
               remoteJid,
               message
             }, "INCOMING MESSAGE");
+            void recordActivity(instance, "message_received");
 
             const prefix = instance.state.prefix || ".";
             const trimmedMessage = message.trim();
@@ -628,6 +639,7 @@ async function startWhatsApp(instance) {
                   await sock.sendMessage(remoteJid, {
                     text: matchedRule.response_text
                   }, { quoted: msg });
+                  void recordActivity(instance, "auto_reply_sent");
                   continue;
                 }
 
@@ -641,6 +653,7 @@ async function startWhatsApp(instance) {
                     await sock.sendMessage(remoteJid, {
                       text: answer
                     }, { quoted: msg });
+                    void recordActivity(instance, "ai_reply_sent");
                   } catch (aiError) {
                     logger.error({
                       userId: instance.userId,
@@ -701,6 +714,7 @@ async function startWhatsApp(instance) {
               mode: instance.state.mode
             }, "PROCESSING COMMAND");
 
+            void recordActivity(instance, "command_used");
             await handleCommand({
               sock,
               msg,
@@ -856,6 +870,23 @@ app.delete("/api/automation/rules/:id", authenticate, async (req, res) => {
   } catch (error) {
     logger.error({ error: getErrorMessage(error) }, "AUTOMATION RULE DELETE FAILED");
     res.status(500).json({ error: "Unable to delete automation rule." });
+  }
+});
+
+app.get("/api/activity", authenticate, async (req, res) => {
+  try {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+    const { data, error } = await supabase
+      .from("bot_activity_logs")
+      .select("id,event_type,created_at")
+      .eq("user_id", req.user.id)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    res.json({ success: true, events: data || [] });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "ACTIVITY LOG LOAD FAILED");
+    res.status(500).json({ error: "Unable to load activity history." });
   }
 });
 
