@@ -1031,6 +1031,30 @@ body.theme-light .command-item p{color:#68718d}
   <div class="notice">Only schedule messages to people who expect to hear from you. Messages stay pending while your bot is disconnected; failed sends are marked as failed. This is a single-recipient scheduler, not a bulk sender.</div>
 </section>
 
+<section class="card automation-card" id="quickReplyStudio">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">✎ Saved Reply Templates</h2>
+      <p class="card-description">Keep reusable responses ready. Select a template to insert it into the message scheduler.</p>
+    </div>
+    <button class="secondary-btn" id="refreshQuickReplies">REFRESH</button>
+  </div>
+  <div class="automation-grid">
+    <div class="automation-form">
+      <label class="field-label" for="quickReplyTitle">Template name</label>
+      <input id="quickReplyTitle" maxlength="60" placeholder="e.g. Business hours">
+      <label class="field-label" for="quickReplyText">Reply text</label>
+      <textarea id="quickReplyText" rows="4" maxlength="1000" placeholder="Write a reusable response..."></textarea>
+      <button class="primary-btn" id="saveQuickReply">SAVE REPLY TEMPLATE</button>
+      <div class="message" id="quickReplyMessage" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="rules-title">Your saved templates</div>
+      <div id="quickReplyList" class="rules-list"><div class="empty-rules">Loading templates...</div></div>
+    </div>
+  </div>
+</section>
+
 <section class="card subscription-card">
   <h2 class="card-title">My subscription</h2>
   <p class="card-description">
@@ -1690,6 +1714,95 @@ $("createScheduledMessage").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
     button.textContent = "SCHEDULE MESSAGE";
+  }
+});
+
+// SAVED REPLY TEMPLATES
+function renderQuickReplies(replies) {
+  const list = $("quickReplyList");
+  list.replaceChildren();
+  if (!replies?.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-rules";
+    empty.textContent = "No saved reply templates yet.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const reply of replies) {
+    const item = document.createElement("div");
+    item.className = "rule-item";
+    const copy = document.createElement("div");
+    copy.className = "rule-copy";
+    const title = document.createElement("div");
+    title.className = "rule-trigger";
+    title.textContent = reply.title;
+    const body = document.createElement("div");
+    body.className = "rule-response";
+    body.textContent = reply.message_text;
+    copy.append(title, body);
+    const actions = document.createElement("div");
+    actions.style.display = "grid";
+    actions.style.gap = "6px";
+    const use = document.createElement("button");
+    use.className = "secondary-btn";
+    use.type = "button";
+    use.textContent = "USE";
+    use.addEventListener("click", () => {
+      $("scheduleMessage").value = reply.message_text;
+      $("schedulerStudio").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    const remove = document.createElement("button");
+    remove.className = "rule-delete";
+    remove.type = "button";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await backendRequest("/api/quick-replies/" + encodeURIComponent(reply.id), { method: "DELETE" });
+        await loadQuickReplies();
+      } catch (error) {
+        $("quickReplyMessage").textContent = error.message;
+        remove.disabled = false;
+      }
+    });
+    actions.append(use, remove);
+    item.append(copy, actions);
+    list.appendChild(item);
+  }
+}
+async function loadQuickReplies() {
+  try {
+    const result = await backendRequest("/api/quick-replies");
+    renderQuickReplies(result.replies || []);
+  } catch (error) {
+    $("quickReplyList").textContent = "Unable to load templates: " + error.message;
+  }
+}
+$("refreshQuickReplies").addEventListener("click", loadQuickReplies);
+$("saveQuickReply").addEventListener("click", async () => {
+  const button = $("saveQuickReply");
+  const message = $("quickReplyMessage");
+  button.disabled = true;
+  button.textContent = "SAVING...";
+  try {
+    await backendRequest("/api/quick-replies", {
+      method: "POST",
+      body: JSON.stringify({
+        title: $("quickReplyTitle").value,
+        message: $("quickReplyText").value
+      })
+    });
+    $("quickReplyTitle").value = "";
+    $("quickReplyText").value = "";
+    message.textContent = "Reply template saved.";
+    message.style.color = "#65d9ad";
+    await loadQuickReplies();
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE REPLY TEMPLATE";
   }
 });
 
