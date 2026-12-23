@@ -14,3 +14,6 @@ alter table public.bot_settings
 alter table public.bot_settings
   add constraint bot_settings_ai_personality_check
   check (ai_personality in ('friendly', 'professional', 'concise', 'swahili'));
+
+
+alter table public.bot_settings enable row level security;
