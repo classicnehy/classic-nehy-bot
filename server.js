@@ -443,6 +443,29 @@ async function startWhatsApp(instance) {
           if (loggedOut || instance.manuallyDisconnected) {
             instance.ownerJid = null;
             instance.pairing = false;
+            instance.qr = null;
+            instance.qrReady = false;
+
+            // A device removed from WhatsApp becomes logged out.
+            // Remove its obsolete Baileys credentials so the next
+            // pairing attempt starts with fresh authentication state.
+            if (loggedOut) {
+              try {
+                await clearSupabaseAuthState(
+                  sessionId(instance.userId)
+                );
+
+                logger.info({
+                  userId: instance.userId
+                }, "LOGGED-OUT WHATSAPP CREDENTIALS CLEARED");
+              } catch (clearError) {
+                logger.error({
+                  userId: instance.userId,
+                  error: getErrorMessage(clearError)
+                }, "FAILED TO CLEAR LOGGED-OUT WHATSAPP CREDENTIALS");
+              }
+            }
+
             return;
           }
 
