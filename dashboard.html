@@ -1585,13 +1585,36 @@ function renderAutomationRules(rules) {
     response.textContent = rule.response_text;
     copy.append(trigger, response);
 
+    const actions = document.createElement("div");
+    actions.style.display = "grid";
+    actions.style.gap = "6px";
+    const toggle = document.createElement("button");
+    toggle.className = "secondary-btn";
+    toggle.type = "button";
+    toggle.textContent = rule.enabled ? "PAUSE" : "ENABLE";
+    toggle.addEventListener("click", async () => {
+      toggle.disabled = true;
+      try {
+        const result = await backendRequest("/api/automation/rules/" + encodeURIComponent(rule.id), {
+          method: "PATCH",
+          body: JSON.stringify({ enabled: !rule.enabled })
+        });
+        renderAutomationRules(result.rules || []);
+        $("automationMessage").textContent = rule.enabled ? "Automation paused." : "Automation enabled.";
+        $("automationMessage").style.color = "#65d9ad";
+      } catch (error) {
+        $("automationMessage").textContent = error.message;
+        $("automationMessage").style.color = "#ff9baa";
+        toggle.disabled = false;
+      }
+    });
     const remove = document.createElement("button");
     remove.className = "rule-delete";
     remove.type = "button";
     remove.textContent = "DELETE";
     remove.addEventListener("click", () => deleteAutomationRule(rule.id, remove));
-
-    item.append(copy, remove);
+    actions.append(toggle, remove);
+    item.append(copy, actions);
     list.appendChild(item);
   }
 }
