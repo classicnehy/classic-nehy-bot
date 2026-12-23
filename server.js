@@ -469,13 +469,15 @@ async function startWhatsApp(instance) {
         }
 
         if (qr) {
-          instance.qrReady = true;
-          resolvePairingWaiters(instance);
-
           try {
+            // Finish rendering the QR image before resolving API waiters.
+            // This prevents the QR-start endpoint racing ahead with null data.
             instance.qr = await QRCode.toDataURL(qr);
+            instance.qrReady = true;
+            resolvePairingWaiters(instance);
           } catch (error) {
             logger.error(error, "QR GENERATION FAILED");
+            rejectPairingWaiters(instance, error);
           }
         }
 
