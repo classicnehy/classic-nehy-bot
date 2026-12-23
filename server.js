@@ -626,9 +626,8 @@ async function startWhatsApp(instance) {
                 if (matchedRule) {
                   instance.autoReplyCooldowns.set(remoteJid, now);
                   await sock.sendMessage(remoteJid, {
-                    text: matchedRule.response_text,
-                    quoted: msg
-                  });
+                    text: matchedRule.response_text
+                  }, { quoted: msg });
                   continue;
                 }
 
@@ -640,9 +639,8 @@ async function startWhatsApp(instance) {
                     }
                     const answer = await generateAutoReply(trimmedMessage);
                     await sock.sendMessage(remoteJid, {
-                      text: answer,
-                      quoted: msg
-                    });
+                      text: answer
+                    }, { quoted: msg });
                   } catch (aiError) {
                     logger.error({
                       userId: instance.userId,
