@@ -229,11 +229,15 @@ h1 {
 
 h1 span {
   display: block;
-  background: linear-gradient(120deg,#fff1b8,#e5a832,#fff0b0,#b87b20);
-  background-size: 250% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: goldShimmer 5s linear infinite;
+  /* Solid gold is clearer on older browsers that render clipped
+     gradient text incorrectly. */
+  color: #f4c45e;
+  -webkit-text-fill-color: #f4c45e;
+  background: none;
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-shadow: 0 2px 18px rgba(244,196,94,.16);
 }
 
 .hero p {
