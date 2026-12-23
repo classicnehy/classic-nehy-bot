@@ -636,6 +636,23 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
 .activity-event time{color:#9299ba;white-space:nowrap}
 @media(max-width:560px){.activity-summary{grid-template-columns:1fr}.activity-summary>div{display:flex;align-items:center;justify-content:space-between}.activity-summary strong{font-size:20px}}
 
+
+.account-tools{margin-top:20px}
+.account-tools .card{min-width:0}
+body.theme-light{background:#f3f5fc!important;color:#17203b!important}
+body.theme-light .header{background:rgba(255,255,255,.92);border-bottom-color:#dfe4f2}
+body.theme-light .brand,body.theme-light .welcome h1,body.theme-light .card-title,body.theme-light .section-heading{color:#17203b}
+body.theme-light .welcome{background:linear-gradient(120deg,#e8eaff,#f5f7ff 65%,#e8f2ff);border-color:#d9def4}
+body.theme-light .welcome p,body.theme-light .user-info,body.theme-light .card-description,body.theme-light .field-label{color:#5d6682}
+body.theme-light .card,body.theme-light .stat-card{background:#fff;border-color:#e0e5f2;box-shadow:0 10px 30px rgba(25,39,80,.07)}
+body.theme-light input,body.theme-light select,body.theme-light textarea{background:#f8f9fd!important;color:#17203b!important;border-color:#dce2f0!important}
+body.theme-light .notice,body.theme-light .code-box,body.theme-light .plan-info,body.theme-light .connection-row{background:#f5f7fc!important;border-color:#e1e6f3!important;color:#58617e}
+body.theme-light .toggle-row strong,body.theme-light .rule-trigger{color:#263052}
+body.theme-light .toggle-row small,body.theme-light .rule-response{color:#68718d}
+body.theme-light .rule-item,body.theme-light .activity-summary>div{background:#f8f9fd;border-color:#e1e6f3}
+body.theme-light .activity-event{border-bottom-color:#e4e8f2}
+body.theme-light .footer{color:#66708d}
+
 </style>
 </head>
 
@@ -861,6 +878,39 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
   <div class="message" id="activityMessage" aria-live="polite"></div>
 </section>
 
+<section class="cards account-tools" id="accountTools">
+  <div class="card">
+    <h2 class="card-title">Personalization Center</h2>
+    <p class="card-description">Adjust the appearance of this dashboard on this device.</p>
+    <div class="setting-item">
+      <label class="field-label" for="appearanceTheme">Dashboard theme</label>
+      <select id="appearanceTheme">
+        <option value="dark">Premium dark</option>
+        <option value="light">Clean light</option>
+      </select>
+    </div>
+    <div class="setting-item">
+      <label class="field-label" for="appearanceAccent">Accent colour</label>
+      <select id="appearanceAccent">
+        <option value="violet">Violet</option>
+        <option value="blue">Electric blue</option>
+        <option value="cyan">Cyan</option>
+      </select>
+    </div>
+    <button class="secondary-btn" id="saveAppearance">SAVE APPEARANCE</button>
+    <div class="message" id="appearanceMessage" aria-live="polite"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Security Center</h2>
+    <p class="card-description">Manage your linked WhatsApp connection and web sign-in sessions.</p>
+    <div class="notice">Your WhatsApp connection is separate from your website login. Disconnecting WhatsApp removes its linked bot session.</div>
+    <button class="secondary-btn" id="disconnectWhatsApp">DISCONNECT WHATSAPP</button>
+    <button class="primary-btn" id="signOutAll" style="margin-top:10px">SIGN OUT ALL WEB SESSIONS</button>
+    <div class="message" id="securityMessage" aria-live="polite"></div>
+  </div>
+</section>
+
 <section class="card subscription-card">
   <h2 class="card-title">My subscription</h2>
   <p class="card-description">
@@ -1030,6 +1080,7 @@ async function start() {
   }
 
   currentUser = session.user;
+  initializeAppearance();
 
   $("email").textContent = currentUser.email || "No email";
 
@@ -1344,6 +1395,67 @@ async function deleteAutomationRule(id, button) {
 }
 
 $("refreshAutomationRules").addEventListener("click", loadAutomationRules);
+
+// PERSONALIZATION
+function applyAppearance(theme, accent) {
+  document.body.classList.toggle("theme-light", theme === "light");
+  const accents = {
+    violet: "#8b7cff",
+    blue: "#4d8dff",
+    cyan: "#35c6d8"
+  };
+  document.documentElement.style.setProperty("--user-accent", accents[accent] || accents.violet);
+}
+function initializeAppearance() {
+  const theme = localStorage.getItem("classicNehyTheme") || "dark";
+  const accent = localStorage.getItem("classicNehyAccent") || "violet";
+  $("appearanceTheme").value = theme;
+  $("appearanceAccent").value = accent;
+  applyAppearance(theme, accent);
+}
+$("saveAppearance").addEventListener("click", () => {
+  const theme = $("appearanceTheme").value;
+  const accent = $("appearanceAccent").value;
+  localStorage.setItem("classicNehyTheme", theme);
+  localStorage.setItem("classicNehyAccent", accent);
+  applyAppearance(theme, accent);
+  $("appearanceMessage").textContent = "Appearance saved on this device.";
+  $("appearanceMessage").style.color = "#65d9ad";
+});
+
+$("disconnectWhatsApp").addEventListener("click", async () => {
+  const button = $("disconnectWhatsApp");
+  if (!confirm("Disconnect the linked WhatsApp bot session?")) return;
+  button.disabled = true;
+  button.textContent = "DISCONNECTING...";
+  try {
+    const result = await backendRequest("/api/whatsapp/disconnect", { method: "POST" });
+    $("securityMessage").textContent = result.message || "WhatsApp disconnected.";
+    $("securityMessage").style.color = "#65d9ad";
+    await checkBackend();
+  } catch (error) {
+    $("securityMessage").textContent = error.message;
+    $("securityMessage").style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "DISCONNECT WHATSAPP";
+  }
+});
+
+$("signOutAll").addEventListener("click", async () => {
+  if (!confirm("Sign out all active website sessions for this account?")) return;
+  const button = $("signOutAll");
+  button.disabled = true;
+  try {
+    const { error } = await client.auth.signOut({ scope: "global" });
+    if (error) throw error;
+    window.location.replace("auth.html");
+  } catch (error) {
+    $("securityMessage").textContent = "Sign-out failed: " + error.message;
+    $("securityMessage").style.color = "#ff9baa";
+    button.disabled = false;
+  }
+});
 
 // ACTIVITY DASHBOARD
 async function loadActivity() {
