@@ -102,7 +102,9 @@ function createInstance(userId) {
     lastError: null,
     manuallyDisconnected: false,
     generation: 0,
-    welcomeMessageSent: false
+    welcomeMessageSent: false,
+    automationRules: [],
+    autoReplyCooldowns: new Map()
   };
 }
 
@@ -296,6 +298,52 @@ async function setBotModeInDb(mode, instance) {
   await saveSettings(instance);
 }
 
+async function loadAutomationRules(instance) {
+  const { data, error } = await supabase
+    .from("bot_automation_rules")
+    .select("id,trigger_text,response_text,enabled")
+    .eq("user_id", instance.userId)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+  instance.automationRules = data || [];
+  return instance.automationRules;
+}
+
+async function generateAutoReply(prompt) {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("AI service is not configured.");
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: "You are a helpful WhatsApp assistant. Reply naturally and concisely. If appropriate, you may respond in the language used by the sender. Do not claim to be a human." }]
+        },
+        contents: [{ role: "user", parts: [{ text: prompt.slice(0, 1200) }] }],
+        generationConfig: { maxOutputTokens: 350, temperature: 0.7 }
+      }),
+      signal: AbortSignal.timeout(25000)
+    }
+  );
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result?.error?.message || "AI provider request failed.");
+  }
+
+  const answer = result?.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "").join("\\n").trim();
+
+  if (!answer) throw new Error("AI provider returned an empty response.");
+  return answer.slice(0, 3000);
+}
+
+
 // --------------------------------------------------
 // STATUS
 // --------------------------------------------------
@@ -333,6 +381,7 @@ async function startWhatsApp(instance) {
 
   try {
     await loadSettings(instance);
+    await loadAutomationRules(instance);
 
     const { state, saveCreds } =
       await useSupabaseAuthState(
@@ -558,8 +607,57 @@ async function startWhatsApp(instance) {
             }, "INCOMING MESSAGE");
 
             const prefix = instance.state.prefix || ".";
+            const trimmedMessage = message.trim();
+            const isDirectChat = remoteJid.endsWith("@s.whatsapp.net");
 
-            if (!message.trim().startsWith(prefix)) continue;
+            // Keyword automations and AI auto-replies are opt-in.
+            // They only answer direct chats, never groups or broadcast lists.
+            if (isDirectChat && trimmedMessage && !trimmedMessage.startsWith(prefix)) {
+              const now = Date.now();
+              const lastReplyAt = instance.autoReplyCooldowns.get(remoteJid) || 0;
+              const hasCooldownPassed = now - lastReplyAt >= 15000;
+
+              if (hasCooldownPassed) {
+                const matchedRule = instance.automationRules.find(rule =>
+                  rule.enabled &&
+                  trimmedMessage.toLowerCase().includes(String(rule.trigger_text || "").toLowerCase())
+                );
+
+                if (matchedRule) {
+                  instance.autoReplyCooldowns.set(remoteJid, now);
+                  await sock.sendMessage(remoteJid, {
+                    text: matchedRule.response_text,
+                    quoted: msg
+                  });
+                  continue;
+                }
+
+                if (instance.state.chatbot && process.env.GEMINI_API_KEY) {
+                  instance.autoReplyCooldowns.set(remoteJid, now);
+                  try {
+                    if (instance.state.autotyping) {
+                      await sock.sendPresenceUpdate("composing", remoteJid);
+                    }
+                    const answer = await generateAutoReply(trimmedMessage);
+                    await sock.sendMessage(remoteJid, {
+                      text: answer,
+                      quoted: msg
+                    });
+                  } catch (aiError) {
+                    logger.error({
+                      userId: instance.userId,
+                      error: getErrorMessage(aiError)
+                    }, "AI AUTO-REPLY FAILED");
+                  } finally {
+                    if (instance.state.autotyping) {
+                      await sock.sendPresenceUpdate("paused", remoteJid).catch(() => {});
+                    }
+                  }
+                }
+              }
+            }
+
+            if (!trimmedMessage.startsWith(prefix)) continue;
 
             const parts = message
               .trim()
@@ -688,6 +786,86 @@ app.get("/health", (req, res) => {
     service: "Classic Nehy Bot",
     status: "Online",
     timestamp: new Date().toISOString()
+  });
+});
+
+// --------------------------------------------------
+// AUTOMATION RULES
+// --------------------------------------------------
+
+app.get("/api/automation/rules", authenticate, async (req, res) => {
+  try {
+    const instance = getInstance(req.user.id);
+    const rules = await loadAutomationRules(instance);
+    res.json({ success: true, rules });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "AUTOMATION RULES LOAD FAILED");
+    res.status(500).json({ error: "Unable to load automation rules." });
+  }
+});
+
+app.post("/api/automation/rules", authenticate, async (req, res) => {
+  try {
+    const trigger = String(req.body?.trigger || "").trim();
+    const response = String(req.body?.response || "").trim();
+
+    if (!trigger || trigger.length > 80 || !response || response.length > 1000) {
+      return res.status(400).json({
+        error: "Trigger must be 1–80 characters and reply must be 1–1000 characters."
+      });
+    }
+
+    const { data, error } = await supabase
+      .from("bot_automation_rules")
+      .insert({
+        user_id: req.user.id,
+        trigger_text: trigger,
+        response_text: response,
+        enabled: true
+      })
+      .select("id,trigger_text,response_text,enabled")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        return res.status(409).json({ error: "A rule with this trigger already exists." });
+      }
+      throw error;
+    }
+
+    const instance = getInstance(req.user.id);
+    await loadAutomationRules(instance);
+    res.status(201).json({ success: true, rule: data, rules: instance.automationRules });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "AUTOMATION RULE CREATE FAILED");
+    res.status(500).json({ error: "Unable to create automation rule." });
+  }
+});
+
+app.delete("/api/automation/rules/:id", authenticate, async (req, res) => {
+  try {
+    const { error } = await supabase
+      .from("bot_automation_rules")
+      .delete()
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id);
+
+    if (error) throw error;
+
+    const instance = getInstance(req.user.id);
+    await loadAutomationRules(instance);
+    res.json({ success: true, rules: instance.automationRules });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "AUTOMATION RULE DELETE FAILED");
+    res.status(500).json({ error: "Unable to delete automation rule." });
+  }
+});
+
+app.get("/api/ai/status", authenticate, (req, res) => {
+  res.json({
+    success: true,
+    configured: Boolean(process.env.GEMINI_API_KEY),
+    enabled: getInstance(req.user.id).state.chatbot
   });
 });
 
