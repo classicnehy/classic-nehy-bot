@@ -1394,6 +1394,126 @@ app.post(
   }
 );
 
+
+// --------------------------------------------------
+// SCHEDULED DIRECT MESSAGES
+// --------------------------------------------------
+
+app.get("/api/scheduled-messages", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_scheduled_messages")
+      .select("id,recipient_number,message_text,scheduled_at,status,sent_at,created_at")
+      .eq("user_id", req.user.id)
+      .order("scheduled_at", { ascending: true })
+      .limit(50);
+    if (error) throw error;
+    res.json({ success: true, messages: data || [] });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "SCHEDULED MESSAGES LOAD FAILED");
+    res.status(500).json({ error: "Unable to load scheduled messages." });
+  }
+});
+
+app.post("/api/scheduled-messages", authenticate, async (req, res) => {
+  try {
+    const recipient = String(req.body?.recipient || "").replace(/\D/g, "");
+    const message = String(req.body?.message || "").trim();
+    const scheduledAt = new Date(req.body?.scheduledAt);
+    const delay = scheduledAt.getTime() - Date.now();
+
+    if (!/^\d{10,15}$/.test(recipient)) {
+      return res.status(400).json({ error: "Enter a recipient number with country code (10–15 digits)." });
+    }
+    if (!message || message.length > 1000) {
+      return res.status(400).json({ error: "Message must contain 1–1000 characters." });
+    }
+    if (!Number.isFinite(scheduledAt.getTime()) || delay < 60000 || delay > 30 * 24 * 60 * 60 * 1000) {
+      return res.status(400).json({ error: "Choose a time at least one minute and no more than 30 days ahead." });
+    }
+
+    const { data, error } = await supabase
+      .from("bot_scheduled_messages")
+      .insert({
+        user_id: req.user.id,
+        recipient_number: recipient,
+        message_text: message,
+        scheduled_at: scheduledAt.toISOString(),
+        status: "pending"
+      })
+      .select("id,recipient_number,message_text,scheduled_at,status")
+      .single();
+    if (error) throw error;
+    res.status(201).json({ success: true, scheduledMessage: data });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "SCHEDULED MESSAGE CREATE FAILED");
+    res.status(500).json({ error: "Unable to schedule this message." });
+  }
+});
+
+app.delete("/api/scheduled-messages/:id", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_scheduled_messages")
+      .delete()
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id)
+      .eq("status", "pending")
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ error: "Pending scheduled message not found." });
+    res.json({ success: true });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "SCHEDULED MESSAGE DELETE FAILED");
+    res.status(500).json({ error: "Unable to cancel scheduled message." });
+  }
+});
+
+// One process-local worker. Messages remain pending while WhatsApp is offline.
+setInterval(async () => {
+  try {
+    const { data: due, error } = await supabase
+      .from("bot_scheduled_messages")
+      .select("id,user_id,recipient_number,message_text")
+      .eq("status", "pending")
+      .lte("scheduled_at", new Date().toISOString())
+      .order("scheduled_at", { ascending: true })
+      .limit(20);
+    if (error) throw error;
+
+    for (const item of due || []) {
+      const instance = getInstance(item.user_id);
+      if (!instance.connected || !instance.sock) continue;
+
+      const { data: claimed, error: claimError } = await supabase
+        .from("bot_scheduled_messages")
+        .update({ status: "processing" })
+        .eq("id", item.id)
+        .eq("status", "pending")
+        .select("id");
+      if (claimError || !claimed?.length) continue;
+
+      try {
+        await instance.sock.sendMessage(`${item.recipient_number}@s.whatsapp.net`, {
+          text: item.message_text
+        });
+        await supabase.from("bot_scheduled_messages")
+          .update({ status: "sent", sent_at: new Date().toISOString() })
+          .eq("id", item.id);
+        void recordActivity(instance, "scheduled_message_sent");
+      } catch (sendError) {
+        await supabase.from("bot_scheduled_messages")
+          .update({ status: "failed" })
+          .eq("id", item.id);
+        logger.error({ userId: item.user_id, messageId: item.id, error: getErrorMessage(sendError) },
+          "SCHEDULED MESSAGE SEND FAILED");
+      }
+    }
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "SCHEDULED MESSAGE WORKER FAILED");
+  }
+}, 15000);
+
 // --------------------------------------------------
 // STATIC WEBSITE
 // --------------------------------------------------
