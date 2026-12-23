@@ -1514,6 +1514,64 @@ setInterval(async () => {
   }
 }, 15000);
 
+
+ // --------------------------------------------------
+ // SAVED QUICK REPLY TEMPLATES
+ // --------------------------------------------------
+
+app.get("/api/quick-replies", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_quick_replies")
+      .select("id,title,message_text,created_at")
+      .eq("user_id", req.user.id)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    res.json({ success: true, replies: data || [] });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "QUICK REPLIES LOAD FAILED");
+    res.status(500).json({ error: "Unable to load saved replies." });
+  }
+});
+
+app.post("/api/quick-replies", authenticate, async (req, res) => {
+  try {
+    const title = String(req.body?.title || "").trim();
+    const message = String(req.body?.message || "").trim();
+    if (!title || title.length > 60 || !message || message.length > 1000) {
+      return res.status(400).json({ error: "Title must be 1–60 characters and reply 1–1000 characters." });
+    }
+    const { data, error } = await supabase
+      .from("bot_quick_replies")
+      .insert({ user_id: req.user.id, title, message_text: message })
+      .select("id,title,message_text,created_at")
+      .single();
+    if (error) throw error;
+    res.status(201).json({ success: true, reply: data });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "QUICK REPLY CREATE FAILED");
+    res.status(500).json({ error: "Unable to save this quick reply." });
+  }
+});
+
+app.delete("/api/quick-replies/:id", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_quick_replies")
+      .delete()
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ error: "Saved reply not found." });
+    res.json({ success: true });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "QUICK REPLY DELETE FAILED");
+    res.status(500).json({ error: "Unable to delete this quick reply." });
+  }
+});
+
 // --------------------------------------------------
 // STATIC WEBSITE
 // --------------------------------------------------
