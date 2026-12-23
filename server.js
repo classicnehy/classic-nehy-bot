@@ -47,6 +47,22 @@ const logger = pino({
   level: process.env.LOG_LEVEL || "info"
 });
 
+// Fetch the Baileys protocol version once per server process instead of
+// making every customer's connection wait for a separate network request.
+let baileysVersionPromise = null;
+
+async function getBaileysVersion() {
+  if (!baileysVersionPromise) {
+    baileysVersionPromise = fetchLatestBaileysVersion()
+      .catch(error => {
+        baileysVersionPromise = null;
+        throw error;
+      });
+  }
+
+  return baileysVersionPromise;
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -395,15 +411,19 @@ async function startWhatsApp(instance) {
   const generation = ++instance.generation;
 
   try {
-    await loadSettings(instance);
-    await loadAutomationRules(instance);
+    // These operations are independent; run them together to reduce
+    // the time users wait before the WhatsApp socket can start.
+    const [authState, versionInfo] = await Promise.all([
+      Promise.all([
+        loadSettings(instance),
+        loadAutomationRules(instance),
+        useSupabaseAuthState(sessionId(instance.userId))
+      ]).then(([, , auth]) => auth),
+      getBaileysVersion()
+    ]);
 
-    const { state, saveCreds } =
-      await useSupabaseAuthState(
-        sessionId(instance.userId)
-      );
-
-    const { version } = await fetchLatestBaileysVersion();
+    const { state, saveCreds } = authState;
+    const { version } = versionInfo;
 
     if (generation !== instance.generation) {
       throw new Error("Connection cancelled.");
@@ -473,24 +493,24 @@ async function startWhatsApp(instance) {
             ownerJid: instance.ownerJid
           }, "CUSTOMER WHATSAPP CONNECTED");
 
-          // Send one connection confirmation to the linked WhatsApp account.
-          // Baileys identifies the linked account by sock.user.id.
+          // Send the confirmation in the background so a slow send does
+          // not hold up the connection event handler or bot readiness.
           if (instance.ownerJid && !instance.welcomeMessageSent) {
-            try {
-              await sock.sendMessage(instance.ownerJid, {
-                text: "✅ CLASSIC NEHY BOT connected successfully! Your WhatsApp account is now linked."
-              });
-              instance.welcomeMessageSent = true;
+            instance.welcomeMessageSent = true;
+            void sock.sendMessage(instance.ownerJid, {
+              text: "✅ CLASSIC NEHY BOT connected successfully! Your WhatsApp account is now linked."
+            }).then(() => {
               logger.info({
                 userId: instance.userId,
                 ownerJid: instance.ownerJid
               }, "WHATSAPP CONNECTION CONFIRMATION SENT");
-            } catch (messageError) {
+            }).catch(messageError => {
+              instance.welcomeMessageSent = false;
               logger.error({
                 userId: instance.userId,
                 error: getErrorMessage(messageError)
               }, "WHATSAPP CONNECTION CONFIRMATION FAILED");
-            }
+            });
           }
         }
 
