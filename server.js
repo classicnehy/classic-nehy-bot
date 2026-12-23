@@ -1077,6 +1077,61 @@ app.post(
 );
 
 // --------------------------------------------------
+// START QR-BASED LINKING
+// --------------------------------------------------
+
+app.post(
+  "/api/whatsapp/qr/start",
+  authenticate,
+  async (req, res) => {
+    const instance = getInstance(req.user.id);
+
+    try {
+      if (instance.connected) {
+        return res.status(409).json({
+          error: "WhatsApp is already connected."
+        });
+      }
+
+      if (instance.pairing || instance.connecting || instance.sock) {
+        return res.status(409).json({
+          error: "A WhatsApp connection is already running."
+        });
+      }
+
+      instance.pairing = true;
+      instance.qrReady = false;
+      instance.qr = null;
+      instance.pairingCode = null;
+
+      const sock = await startWhatsApp(instance);
+      if (!sock) throw new Error("WhatsApp socket unavailable.");
+
+      await waitForPairingReady(instance);
+
+      if (
+        instance.sock !== sock ||
+        instance.connectionState === "closed" ||
+        !instance.qr
+      ) {
+        throw new Error("WhatsApp QR code could not be generated.");
+      }
+
+      instance.pairing = false;
+      res.json({ success: true, message: "QR code is ready." });
+    } catch (error) {
+      instance.pairing = false;
+      instance.lastError = getErrorMessage(error);
+      logger.error({
+        userId: req.user.id,
+        error: instance.lastError
+      }, "QR PAIRING FAILED");
+      res.status(500).json({ error: instance.lastError });
+    }
+  }
+);
+
+// --------------------------------------------------
 // QR CODE
 // --------------------------------------------------
 
