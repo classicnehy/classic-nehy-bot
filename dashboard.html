@@ -761,8 +761,13 @@ body.theme-light .command-item p{color:#68718d}
   <div class="card">
     <h2 class="card-title">WhatsApp connection</h2>
     <p class="card-description">
-      Connect your WhatsApp account using a pairing code.
+      Connect WhatsApp using either a pairing code or a QR code.
     </p>
+
+    <div style="display:flex;gap:10px;margin:14px 0">
+      <button type="button" class="secondary-btn" id="pairingModeBtn" aria-pressed="true">PAIRING CODE</button>
+      <button type="button" class="secondary-btn" id="qrModeBtn" aria-pressed="false">QR CODE</button>
+    </div>
 
     <div class="connection-row">
       <span class="connection-label">Connection status</span>
@@ -771,6 +776,7 @@ body.theme-light .command-item p{color:#68718d}
       </span>
     </div>
 
+    <div id="pairingCodePanel">
     <label class="field-label" for="whatsappNumber">
       WhatsApp number with country code
     </label>
@@ -802,6 +808,18 @@ body.theme-light .command-item p{color:#68718d}
     <div class="notice">
       Open WhatsApp, go to Linked Devices, choose Link a Device,
       then select the option to link using a phone number.
+    </div>
+    </div>
+
+    <div id="qrCodePanel" style="display:none;text-align:center">
+      <p class="field-label">SCAN THIS QR CODE WITH WHATSAPP</p>
+      <div style="background:#fff;border-radius:14px;padding:14px;display:inline-flex;min-width:230px;min-height:230px;align-items:center;justify-content:center">
+        <img id="whatsappQrImage" alt="WhatsApp device-linking QR code" style="display:none;width:220px;height:220px;object-fit:contain">
+        <span id="qrPlaceholder" style="color:#475569;font-size:13px">Your QR code will appear here.</span>
+      </div>
+      <button type="button" class="primary-btn" id="generateQr" style="margin-top:14px">GENERATE QR CODE</button>
+      <p class="message" id="qrMessage">Choose Generate QR Code to begin.</p>
+      <div class="notice">On your phone, open WhatsApp → Linked Devices → Link a Device, then scan this QR code. Keep this page open while linking.</div>
     </div>
   </div>
 
@@ -1214,6 +1232,66 @@ async function checkBackend() {
     $("pairingMessage").textContent = error.message;
   }
 }
+
+// SWITCH BETWEEN PAIRING CODE AND QR CODE
+let qrRefreshTimer = null;
+
+function setLinkingMode(mode) {
+  const qrMode = mode === "qr";
+  $("pairingCodePanel").style.display = qrMode ? "none" : "block";
+  $("qrCodePanel").style.display = qrMode ? "block" : "none";
+  $("pairingModeBtn").setAttribute("aria-pressed", String(!qrMode));
+  $("qrModeBtn").setAttribute("aria-pressed", String(qrMode));
+  if (qrRefreshTimer) {
+    clearInterval(qrRefreshTimer);
+    qrRefreshTimer = null;
+  }
+  if (qrMode) {
+    qrRefreshTimer = setInterval(refreshWhatsAppQr, 8000);
+  }
+}
+
+$("pairingModeBtn").addEventListener("click", () => setLinkingMode("code"));
+$("qrModeBtn").addEventListener("click", () => setLinkingMode("qr"));
+
+async function refreshWhatsAppQr() {
+  try {
+    const result = await backendRequest("/api/whatsapp/qr");
+    if (result.qr) {
+      $("whatsappQrImage").src = result.qr;
+      $("whatsappQrImage").style.display = "block";
+      $("qrPlaceholder").style.display = "none";
+    }
+    const status = await backendRequest("/api/whatsapp/status");
+    if (status.connected) {
+      $("qrMessage").textContent = "WhatsApp connected successfully.";
+      if (qrRefreshTimer) clearInterval(qrRefreshTimer);
+      qrRefreshTimer = null;
+    }
+  } catch (error) {
+    // QR may not be ready yet; keep waiting for the next refresh.
+  }
+}
+
+$("generateQr").addEventListener("click", async () => {
+  const button = $("generateQr");
+  button.disabled = true;
+  button.textContent = "GENERATING QR...";
+  $("qrMessage").textContent = "Starting WhatsApp connection. Please wait...";
+  $("whatsappQrImage").style.display = "none";
+  $("qrPlaceholder").style.display = "block";
+
+  try {
+    await backendRequest("/api/whatsapp/qr/start", { method: "POST" });
+    await refreshWhatsAppQr();
+    $("qrMessage").textContent = "QR code ready. Scan it from WhatsApp > Linked Devices > Link a Device.";
+  } catch (error) {
+    $("qrMessage").textContent = "QR generation failed: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "GENERATE QR CODE";
+  }
+});
 
 // GENERATE PAIRING CODE
 $("generateCode").addEventListener("click", async () => {
