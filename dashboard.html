@@ -598,6 +598,13 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
+
+.setting-toggles{display:grid;gap:0;margin:18px 0}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 2px;border-bottom:1px solid rgba(164,153,255,.11);cursor:pointer}
+.toggle-row strong{display:block;color:#f1f0ff;font-size:12px}
+.toggle-row small{display:block;color:#9299ba;font-size:10px;line-height:1.5;margin-top:4px}
+.toggle-row input{width:19px;height:19px;accent-color:#8b7cff;flex:0 0 auto}
+
 </style>
 </head>
 
@@ -744,6 +751,22 @@ input:focus,select:focus{outline:2px solid rgba(139,124,255,.35);border-color:#8
         <option value="private">Private Mode</option>
         <option value="public">Public Mode</option>
       </select>
+    </div>
+
+    <div class="setting-item">
+      <label class="field-label" for="prefix">Command prefix</label>
+      <input id="prefix" type="text" maxlength="5" value="." placeholder=".">
+    </div>
+
+    <div class="setting-toggles">
+      <label class="toggle-row"><span><strong>AI chatbot</strong><small>Enable chatbot mode for supported AI commands.</small></span><input type="checkbox" id="chatbot"></label>
+      <label class="toggle-row"><span><strong>Auto view statuses</strong><small>Automatically view WhatsApp statuses.</small></span><input type="checkbox" id="autoviewstatus"></label>
+      <label class="toggle-row"><span><strong>Auto react to statuses</strong><small>React to statuses automatically.</small></span><input type="checkbox" id="autoreactstatus"></label>
+      <label class="toggle-row"><span><strong>Auto typing</strong><small>Show typing presence while responding.</small></span><input type="checkbox" id="autotyping"></label>
+      <label class="toggle-row"><span><strong>Auto recording</strong><small>Show recording presence while responding.</small></span><input type="checkbox" id="autorecording"></label>
+      <label class="toggle-row"><span><strong>Auto react</strong><small>Enable automatic message reactions where supported.</small></span><input type="checkbox" id="autoreact"></label>
+      <label class="toggle-row"><span><strong>Anti-call</strong><small>Reject incoming WhatsApp calls.</small></span><input type="checkbox" id="anticall"></label>
+      <label class="toggle-row"><span><strong>Anti-delete</strong><small>Enable the bot's supported anti-delete feature.</small></span><input type="checkbox" id="antidelete"></label>
     </div>
 
     <button class="primary-btn" id="save">SAVE SETTINGS</button>
@@ -1087,8 +1110,10 @@ async function loadSettings() {
   try {
     const result = await backendRequest("/api/settings");
 
-    if (result.settings?.mode) {
-      $("mode").value = result.settings.mode;
+    if (result.settings?.mode) $("mode").value = result.settings.mode;
+    $("prefix").value = result.settings?.prefix || ".";
+    for (const key of ["chatbot","autoviewstatus","autoreactstatus","autotyping","autorecording","autoreact","anticall","antidelete"]) {
+      $(key).checked = result.settings?.[key] === true;
     }
   } catch (error) {
     console.error("Settings loading failed:", error);
@@ -1106,7 +1131,18 @@ $("save").addEventListener("click", async () => {
   try {
     const result = await backendRequest("/api/settings", {
       method: "POST",
-      body: JSON.stringify({ mode: $("mode").value })
+      body: JSON.stringify({
+        mode: $("mode").value,
+        prefix: $("prefix").value.trim(),
+        chatbot: $("chatbot").checked,
+        autoviewstatus: $("autoviewstatus").checked,
+        autoreactstatus: $("autoreactstatus").checked,
+        autotyping: $("autotyping").checked,
+        autorecording: $("autorecording").checked,
+        autoreact: $("autoreact").checked,
+        anticall: $("anticall").checked,
+        antidelete: $("antidelete").checked
+      })
     });
 
     $("message").textContent =
