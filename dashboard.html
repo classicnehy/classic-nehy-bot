@@ -1004,6 +1004,33 @@ body.theme-light .command-item p{color:#68718d}
   <div class="notice">Welcome and away messages only operate in one-to-one chats. Away mode takes priority over welcome, keyword and AI auto-replies. Welcome greetings reset when the bot process restarts.</div>
 </section>
 
+<section class="card automation-card" id="schedulerStudio">
+  <div class="automation-heading">
+    <div>
+      <h2 class="card-title">◷ Smart Message Scheduler</h2>
+      <p class="card-description">Schedule a single direct message to a recipient. Delivery happens when your WhatsApp bot is connected.</p>
+    </div>
+    <button class="secondary-btn" id="refreshScheduledMessages">REFRESH</button>
+  </div>
+  <div class="automation-grid">
+    <div class="automation-form">
+      <label class="field-label" for="scheduleRecipient">Recipient number with country code</label>
+      <input id="scheduleRecipient" type="tel" inputmode="numeric" placeholder="Example: 2557XXXXXXXX">
+      <label class="field-label" for="scheduleMessage">Message</label>
+      <textarea id="scheduleMessage" rows="4" maxlength="1000" placeholder="Write your message..."></textarea>
+      <label class="field-label" for="scheduleAt">Send date and time</label>
+      <input id="scheduleAt" type="datetime-local">
+      <button class="primary-btn" id="createScheduledMessage">SCHEDULE MESSAGE</button>
+      <div class="message" id="schedulerMessage" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="rules-title">Upcoming and recent messages</div>
+      <div id="scheduledMessagesList" class="rules-list"><div class="empty-rules">Loading scheduled messages...</div></div>
+    </div>
+  </div>
+  <div class="notice">Only schedule messages to people who expect to hear from you. Messages stay pending while your bot is disconnected; failed sends are marked as failed. This is a single-recipient scheduler, not a bulk sender.</div>
+</section>
+
 <section class="card subscription-card">
   <h2 class="card-title">My subscription</h2>
   <p class="card-description">
@@ -1582,6 +1609,89 @@ async function deleteAutomationRule(id, button) {
 }
 
 $("refreshAutomationRules").addEventListener("click", loadAutomationRules);
+
+// SMART MESSAGE SCHEDULER
+function renderScheduledMessages(messages) {
+  const list = $("scheduledMessagesList");
+  list.replaceChildren();
+  if (!messages?.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-rules";
+    empty.textContent = "No scheduled messages yet.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const item of messages) {
+    const card = document.createElement("div");
+    card.className = "rule-item";
+    const copy = document.createElement("div");
+    copy.className = "rule-copy";
+    const heading = document.createElement("div");
+    heading.className = "rule-trigger";
+    heading.textContent = item.recipient_number + " · " + String(item.status).toUpperCase();
+    const body = document.createElement("div");
+    body.className = "rule-response";
+    body.textContent = new Date(item.scheduled_at).toLocaleString() + " — " + item.message_text;
+    copy.append(heading, body);
+    card.appendChild(copy);
+    if (item.status === "pending") {
+      const cancel = document.createElement("button");
+      cancel.className = "rule-delete";
+      cancel.type = "button";
+      cancel.textContent = "CANCEL";
+      cancel.addEventListener("click", async () => {
+        cancel.disabled = true;
+        try {
+          await backendRequest("/api/scheduled-messages/" + encodeURIComponent(item.id), { method: "DELETE" });
+          await loadScheduledMessages();
+        } catch (error) {
+          $("schedulerMessage").textContent = error.message;
+          cancel.disabled = false;
+        }
+      });
+      card.appendChild(cancel);
+    }
+    list.appendChild(card);
+  }
+}
+async function loadScheduledMessages() {
+  try {
+    const result = await backendRequest("/api/scheduled-messages");
+    renderScheduledMessages(result.messages || []);
+  } catch (error) {
+    $("scheduledMessagesList").textContent = "Unable to load scheduled messages: " + error.message;
+  }
+}
+$("refreshScheduledMessages").addEventListener("click", loadScheduledMessages);
+$("createScheduledMessage").addEventListener("click", async () => {
+  const button = $("createScheduledMessage");
+  const message = $("schedulerMessage");
+  button.disabled = true;
+  button.textContent = "SCHEDULING...";
+  try {
+    const value = $("scheduleAt").value;
+    if (!value) throw new Error("Choose a date and time.");
+    const scheduledAt = new Date(value);
+    await backendRequest("/api/scheduled-messages", {
+      method: "POST",
+      body: JSON.stringify({
+        recipient: $("scheduleRecipient").value,
+        message: $("scheduleMessage").value,
+        scheduledAt: scheduledAt.toISOString()
+      })
+    });
+    $("scheduleMessage").value = "";
+    message.textContent = "Message scheduled. It will send when the bot is connected.";
+    message.style.color = "#65d9ad";
+    await loadScheduledMessages();
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.color = "#ff9baa";
+  } finally {
+    button.disabled = false;
+    button.textContent = "SCHEDULE MESSAGE";
+  }
+});
 
 // COMMAND LIBRARY
 const commandCatalog = [["menu","general","Show all available commands","menu"],["help","general","Display the help menu","help"],["ping","general","Check bot response speed","ping"],["alive","general","Check whether the bot is online","alive"],["runtime","general","Show current bot mode and prefix","runtime"],["owner","general","Show platform support contact","owner"],["mode","settings","Change private or public mode (owner only)","mode public"],["setprefix","settings","Change the command prefix (owner only)","setprefix !"],["settings","settings","Show current bot settings","settings"],["autoviewstatus","settings","Toggle automatic status viewing","autoviewstatus"],["autoreactstatus","settings","Toggle status reactions","autoreactstatus"],["autotyping","settings","Toggle typing presence","autotyping"],["autorecording","settings","Toggle recording presence","autorecording"],["autoreact","settings","Toggle automatic reactions","autoreact"],["anticall","settings","Toggle incoming-call rejection","anticall"],["antidelete","settings","Toggle anti-delete support","antidelete"],["chatbot","ai","Toggle AI chatbot auto-replies","chatbot"],["ai","ai","Ask the configured Gemini assistant","ai Explain photosynthesis"],["weather","ai","Get weather for a location","weather Dar es Salaam"],["calc","ai","Calculate a mathematical expression","calc (12+8)*3"],["translate","ai","Translate text to a target language code","translate sw Hello"],["wiki","ai","Get a Wikipedia summary","wiki Tanzania"],["qr","ai","Create a QR code from text","qr Hello"],["shorturl","ai","Shorten a web link","shorturl https://example.com"],["sticker","media","Reply to an image or short video to make a sticker","sticker"],["save","media","Save supported quoted media to your linked account","save"],["poststatus","media","Post a text status","poststatus Hello everyone"],["kick","groups","Remove a participant (admin permissions required)","kick @user"],["add","groups","Add a participant (group permissions apply)","add 2557XXXXXXXX"],["promote","groups","Promote a participant to group admin","promote @user"],["demote","groups","Remove a participant's group admin role","demote @user"],["antilink","groups","Configure group anti-link protection","antilink"],["welcome","groups","Toggle group welcome messages","welcome"],["goodbye","groups","Toggle group goodbye messages","goodbye"],["poll","groups","Create a group poll","poll Question | Option 1 | Option 2"],["tagall","groups","Mention group participants","tagall"],["groupinfo","groups","Show group information","groupinfo"],["dice","fun","Roll a six-sided die","dice"],["coin","fun","Flip a coin","coin"],["8ball","fun","Ask the magic 8-ball","8ball Will it rain?"],["rps","fun","Play rock-paper-scissors","rps rock"],["riddle","fun","Get a riddle","riddle"],["joke","fun","Get a joke","joke"],["fact","fun","Get a random fact","fact"],["quote","fun","Get an inspirational quote","quote"]];
