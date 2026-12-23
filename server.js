@@ -1572,6 +1572,76 @@ app.delete("/api/quick-replies/:id", authenticate, async (req, res) => {
   }
 });
 
+
+ // --------------------------------------------------
+ // CONTACT BOOK
+ // --------------------------------------------------
+
+app.get("/api/contacts", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_contacts")
+      .select("id,display_name,phone_number,tags,notes,created_at,updated_at")
+      .eq("user_id", req.user.id)
+      .order("display_name", { ascending: true })
+      .limit(500);
+    if (error) throw error;
+    res.json({ success: true, contacts: data || [] });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "CONTACTS LOAD FAILED");
+    res.status(500).json({ error: "Unable to load contacts." });
+  }
+});
+
+app.post("/api/contacts", authenticate, async (req, res) => {
+  try {
+    const displayName = String(req.body?.displayName || "").trim();
+    const phone = String(req.body?.phoneNumber || "").replace(/\D/g, "");
+    const tags = String(req.body?.tags || "").trim().slice(0, 120);
+    const notes = String(req.body?.notes || "").trim().slice(0, 500);
+    if (!displayName || displayName.length > 80) {
+      return res.status(400).json({ error: "Contact name must contain 1–80 characters." });
+    }
+    if (!/^\d{10,15}$/.test(phone)) {
+      return res.status(400).json({ error: "Phone number must include country code and contain 10–15 digits." });
+    }
+    const { data, error } = await supabase
+      .from("bot_contacts")
+      .upsert({
+        user_id: req.user.id,
+        display_name: displayName,
+        phone_number: phone,
+        tags,
+        notes,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,phone_number" })
+      .select("id,display_name,phone_number,tags,notes,created_at,updated_at")
+      .single();
+    if (error) throw error;
+    res.status(201).json({ success: true, contact: data });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "CONTACT SAVE FAILED");
+    res.status(500).json({ error: "Unable to save contact." });
+  }
+});
+
+app.delete("/api/contacts/:id", authenticate, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("bot_contacts")
+      .delete()
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ error: "Contact not found." });
+    res.json({ success: true });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "CONTACT DELETE FAILED");
+    res.status(500).json({ error: "Unable to delete contact." });
+  }
+});
+
 // --------------------------------------------------
 // STATIC WEBSITE
 // --------------------------------------------------
