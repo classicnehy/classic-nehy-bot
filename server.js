@@ -920,6 +920,29 @@ app.post("/api/automation/rules", authenticate, async (req, res) => {
   }
 });
 
+
+app.patch("/api/automation/rules/:id", authenticate, async (req, res) => {
+  try {
+    if (typeof req.body?.enabled !== "boolean") {
+      return res.status(400).json({ error: "Enabled must be true or false." });
+    }
+    const { data, error } = await supabase
+      .from("bot_automation_rules")
+      .update({ enabled: req.body.enabled })
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ error: "Automation rule not found." });
+    const instance = getInstance(req.user.id);
+    await loadAutomationRules(instance);
+    res.json({ success: true, rules: instance.automationRules });
+  } catch (error) {
+    logger.error({ error: getErrorMessage(error) }, "AUTOMATION RULE UPDATE FAILED");
+    res.status(500).json({ error: "Unable to update automation rule." });
+  }
+});
+
 app.delete("/api/automation/rules/:id", authenticate, async (req, res) => {
   try {
     const { error } = await supabase
