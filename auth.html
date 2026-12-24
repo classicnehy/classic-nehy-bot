@@ -402,6 +402,18 @@ header,.header{position:sticky;z-index:20}
 .cn-side-tree{z-index:0}
 @media(prefers-reduced-motion:reduce){.cn-bell-field span{animation:none}}
 
+
+.cn-real-christmas-banner{
+ display:block;width:min(100%,1180px);height:auto;aspect-ratio:16/9;object-fit:contain;
+ margin:0 auto 24px;border:1px solid rgba(245,200,91,.42);border-radius:18px;
+ background:#06170f;box-shadow:0 18px 48px rgba(0,0,0,.42),0 0 28px rgba(26,115,65,.15);
+}
+
+body{flex-direction:column;gap:22px;padding:24px 16px}
+.cn-auth-art{position:relative;z-index:2;width:min(100%,760px)}
+.cn-auth-art .cn-real-christmas-banner{margin:0}
+.card{position:relative;z-index:2}
+@media(max-width:600px){body{padding:18px 12px}.cn-auth-art{width:100%}}
 </style>
 </head>
 
@@ -421,6 +433,8 @@ header,.header{position:sticky;z-index:20}
 
 
 <div id="christmas-effects" aria-hidden="true"></div>
+
+<div class="cn-auth-art"><img class="cn-real-christmas-banner" src="public/assets/file_0000000006749211ac792392d17aa751.png" alt="CLASSIC NEHY BOT Christmas celebration banner"></div>
 
 <div class="card">
 
