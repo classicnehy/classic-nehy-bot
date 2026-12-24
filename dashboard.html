@@ -990,6 +990,23 @@ body{background:radial-gradient(ellipse at 12% 8%,rgba(165,22,38,.24),transparen
 .cn-float-deploy{background:linear-gradient(110deg,#a9142b,#d62839 55%,#b8892e)!important;box-shadow:0 9px 28px rgba(165,20,43,.35)!important}
 .christmas-greeting{border-color:rgba(245,200,91,.4)!important;background:linear-gradient(105deg,rgba(107,20,32,.95),rgba(12,65,39,.96) 58%,rgba(7,43,31,.96))!important}
 .greeting-copy strong{color:#ffe6a3!important}
+
+.christmas-banner-img{
+ display:block!important;position:relative!important;z-index:3!important;
+ width:100%!important;height:auto!important;max-height:none!important;
+ aspect-ratio:16/9;object-fit:contain!important;opacity:1!important;
+ margin:0 auto 18px!important;border:1px solid rgba(245,200,91,.45);
+ border-radius:16px;background:#06170f;
+ box-shadow:0 15px 38px rgba(0,0,0,.38),0 0 24px rgba(26,115,65,.16);
+}
+.welcome{padding-right:clamp(18px,3vw,36px)!important;min-height:unset!important}
+.welcome-content{position:relative;z-index:4}
+.cn-hero-tree{opacity:.35}
+@media(max-width:600px){
+ .christmas-banner-img{border-radius:11px;margin-bottom:14px!important}
+ .welcome{padding:18px!important}
+ .welcome-content{max-width:100%!important}
+}
 </style>
 </head>
 
@@ -1050,7 +1067,7 @@ body{background:radial-gradient(ellipse at 12% 8%,rgba(165,22,38,.24),transparen
   </div>
   <img
     class="christmas-banner-img"
-    src="christmas-banner.png"
+    src="public/assets/file_0000000006749211ac792392d17aa751.png"
     alt="CLASSIC NEHY BOT Christmas banner"
     onerror="this.style.display='none'"
   >
