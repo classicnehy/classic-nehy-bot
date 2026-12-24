@@ -557,8 +557,12 @@ async function startWhatsApp(instance) {
           const errorMessage =
             getErrorMessage(lastDisconnect?.error);
 
+          // Baileys can report a 401 alongside a stream conflict. A conflict
+          // is not proof that the user logged out; deleting credentials here
+          // destroys a recoverable session and forces unnecessary re-linking.
+          const isSessionConflict = /conflict/i.test(errorMessage);
           const loggedOut =
-            statusCode === DisconnectReason.loggedOut;
+            statusCode === DisconnectReason.loggedOut && !isSessionConflict;
 
           instance.lastError = errorMessage;
 
