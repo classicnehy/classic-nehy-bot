@@ -22,7 +22,7 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MAX_BOT_SLOTS = Number(process.env.MAX_BOT_SLOTS || 100);
+const MAX_BOT_SLOTS = Math.max(1, Number.parseInt(process.env.MAX_BOT_SLOTS || "10", 10) || 10);
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -424,6 +424,14 @@ function statusResponse(instance) {
 async function startWhatsApp(instance) {
   if (instance.connected || instance.connecting) {
     return instance.sock;
+  }
+
+  // This process owns its sockets in memory. Enforce a conservative local
+  // ceiling so a burst of sign-ins cannot exhaust the Render instance.
+  const activeSockets = [...sessions.values()]
+    .filter(session => session.connected || session.connecting).length;
+  if (activeSockets >= MAX_BOT_SLOTS) {
+    throw new Error("Bot connection capacity reached. Please try again later.");
   }
 
   instance.connecting = true;
@@ -875,10 +883,19 @@ async function startWhatsApp(instance) {
 // --------------------------------------------------
 
 app.get("/health", (req, res) => {
+  const activeSessions = [...sessions.values()];
+  const connected = activeSessions.filter(session => session.connected).length;
+  const connecting = activeSessions.filter(session => session.connecting).length;
   res.json({
     success: true,
     service: "Classic Nehy Bot",
     status: "Online",
+    capacity: {
+      maximum: MAX_BOT_SLOTS,
+      connected,
+      connecting,
+      available: Math.max(0, MAX_BOT_SLOTS - connected - connecting)
+    },
     timestamp: new Date().toISOString()
   });
 });
