@@ -1698,7 +1698,46 @@ app.use((err, req, res, next) => {
 // --------------------------------------------------
 
 app.listen(PORT, "0.0.0.0", () => {
-  logger.info(
-    `Classic Nehy Bot listening on port ${PORT}`
-  );
+  logger.info(`Classic Nehy Bot listening on port ${PORT}`);
+
+  // Restore linked customer sessions after a Render/process restart.
+  // Only the credential row is used as the session index; no user data is
+  // loaded until that customer's socket is started.
+  void (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("baileys_auth")
+        .select("session_id")
+        .eq("key", "creds")
+        .like("session_id", "unilink-%")
+        .limit(MAX_BOT_SLOTS);
+
+      if (error) throw error;
+
+      const sessionIds = [...new Set((data || []).map(row => row.session_id))]
+        .filter(id => typeof id === "string" && id.startsWith("unilink-"));
+
+      logger.info({ sessions: sessionIds.length }, "RESTORING SAVED WHATSAPP SESSIONS");
+
+      for (const id of sessionIds) {
+        const userId = id.slice("unilink-".length);
+        if (!userId) continue;
+
+        const instance = getInstance(userId);
+        try {
+          await startWhatsApp(instance);
+          logger.info({ userId }, "SAVED WHATSAPP SESSION RESTORE STARTED");
+        } catch (restoreError) {
+          logger.error({ userId, error: getErrorMessage(restoreError) },
+            "SAVED WHATSAPP SESSION RESTORE FAILED");
+        }
+
+        // Stagger socket creation to avoid a burst of concurrent auth reads
+        // and WhatsApp handshakes when the service boots.
+        await new Promise(resolve => setTimeout(resolve, 1200));
+      }
+    } catch (error) {
+      logger.error({ error: getErrorMessage(error) }, "WHATSAPP SESSION RESTORE FAILED");
+    }
+  })();
 });
