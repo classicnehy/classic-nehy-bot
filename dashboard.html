@@ -778,6 +778,92 @@ body.theme-light .stat-card,body.theme-light .card{
 }
 body.theme-light .stat-label{color:#66708d}
 
+
+/* CHRISTMAS EDITION — structural navigation and restored festive motion */
+#snowCanvas{display:block!important;z-index:8;opacity:.62}
+.lights{
+  display:flex!important;position:absolute;top:0;height:30px;z-index:25;
+  padding:0 2%;align-items:flex-start;
+}
+.light{width:9px;height:13px;filter:drop-shadow(0 0 5px currentColor)}
+body{padding-bottom:88px}
+.header{top:0}
+.welcome{
+  min-height:295px;
+  background:
+    radial-gradient(circle at 82% 16%,rgba(34,211,238,.2),transparent 27%),
+    radial-gradient(circle at 9% 100%,rgba(236,72,153,.19),transparent 32%),
+    linear-gradient(120deg,#171535,#151b3b 58%,#10223b);
+}
+.welcome:before{
+  content:"";position:absolute;left:0;right:0;top:0;height:5px;
+  background:linear-gradient(90deg,#ec4899,#8b5cf6,#22d3ee,#34d399,#facc15);
+  opacity:.9;
+}
+.welcome:after{content:"❄";color:rgba(255,255,255,.12)}
+.christmas-greeting{
+  display:flex;align-items:center;gap:14px;
+  position:relative;overflow:hidden;
+  margin:0 0 24px;padding:15px 19px;
+  border:1px solid rgba(255,210,120,.28);border-radius:16px;
+  background:
+    radial-gradient(circle at 90% 20%,rgba(255,196,70,.17),transparent 30%),
+    linear-gradient(105deg,rgba(83,20,55,.82),rgba(25,28,68,.94) 55%,rgba(11,48,65,.9));
+  box-shadow:0 12px 35px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06);
+}
+.greeting-spark{font-size:25px;color:#ffd77c;text-shadow:0 0 14px #ffcf69}
+.greeting-copy{display:grid;gap:4px;min-width:0}
+.greeting-copy strong{font-size:14px;color:#ffe4a6;letter-spacing:.2px}
+.greeting-copy small{font-size:10px;color:#c5c8e5;line-height:1.5}
+.greeting-tree{margin-left:auto;font-size:34px;filter:drop-shadow(0 0 10px rgba(255,210,90,.3))}
+.cn-bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:9px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));
+  background:rgba(8,10,25,.94);
+  border-top:1px solid rgba(160,150,255,.2);
+  backdrop-filter:blur(22px);
+  box-shadow:0 -12px 36px rgba(0,0,0,.3);
+}
+.cn-nav-item{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-width:0;padding:5px 2px;border-radius:12px;
+  color:#9299b8;text-decoration:none;transition:color .2s,background .2s,transform .2s;
+}
+.cn-nav-item span{font-size:19px;line-height:1.1;font-weight:800}
+.cn-nav-item small{font-size:9px;font-weight:700;letter-spacing:.15px}
+.cn-nav-item.active{color:#fff;background:linear-gradient(135deg,rgba(139,92,246,.24),rgba(57,120,255,.16))}
+.cn-nav-item.active span{color:#c4b5fd;text-shadow:0 0 14px rgba(139,92,246,.55)}
+.cn-float-deploy{
+  position:fixed;right:17px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:55;
+  display:flex;align-items:center;gap:8px;padding:10px 15px 10px 11px;
+  border:1px solid rgba(255,255,255,.24);border-radius:30px;
+  color:white;text-decoration:none;font-size:11px;font-weight:800;
+  background:linear-gradient(110deg,#ec4899,#8b5cf6 55%,#3978ff);
+  box-shadow:0 9px 28px rgba(103,80,225,.4);
+  animation:cn-float 3s ease-in-out infinite;
+}
+.cn-float-deploy span{
+  display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+  background:rgba(255,255,255,.18);font-size:20px;line-height:1
+}
+@keyframes cn-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(min-width:900px){
+  .cn-bottom-nav{left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:min(590px,calc(100% - 40px));border:1px solid rgba(160,150,255,.22);border-radius:20px;padding:10px 14px;box-shadow:0 16px 45px rgba(0,0,0,.42)}
+  .cn-float-deploy{right:32px;bottom:32px}
+  body{padding-bottom:100px}
+}
+@media(max-width:420px){
+  .cn-nav-item small{font-size:8px}
+  .cn-float-deploy{right:12px;padding:8px 12px 8px 9px}
+  .christmas-greeting{padding:13px}
+  .greeting-copy small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cn-float-deploy{animation:none}
+  #snowCanvas{display:none!important}
+}
+
 </style>
 </head>
 
@@ -841,6 +927,13 @@ body.theme-light .stat-label{color:#66708d}
   </div>
 </section>
 
+
+<div class="christmas-greeting" role="note" aria-label="Christmas greeting">
+  <span class="greeting-spark">✦</span>
+  <span class="greeting-copy"><strong>Merry Christmas!</strong><small>Joy, peace and success from CLASSIC NEHY BOT</small></span>
+  <span class="greeting-tree" aria-hidden="true">🎄</span>
+</div>
+
 <h2 class="section-heading">Platform overview</h2>
 
 <section class="stats">
@@ -863,7 +956,7 @@ body.theme-light .stat-label{color:#66708d}
   </div>
 </section>
 
-<section class="cards">
+<section class="cards" id="deploySection">
 
   <div class="card">
     <h2 class="card-title">WhatsApp connection</h2>
@@ -2396,5 +2489,45 @@ initializeDashboard();
 
 </script>
 
+
+<nav class="cn-bottom-nav" aria-label="Main navigation">
+  <a class="cn-nav-item active" href="#top" data-nav="top"><span>⌂</span><small>Home</small></a>
+  <a class="cn-nav-item" href="#deploySection" data-nav="deploySection"><span>🚀</span><small>Deploy</small></a>
+  <a class="cn-nav-item" href="#automationStudio" data-nav="automationStudio"><span>⚙</span><small>Automation</small></a>
+  <a class="cn-nav-item" href="#activityCenter" data-nav="activityCenter"><span>▤</span><small>Activity</small></a>
+  <a class="cn-nav-item" href="#accountTools" data-nav="accountTools"><span>•••</span><small>More</small></a>
+</nav>
+<a class="cn-float-deploy" href="#deploySection" aria-label="Go to WhatsApp deployment"><span>＋</span><small>Deploy bot</small></a>
+
+<script>
+(function(){
+  const navItems=[...document.querySelectorAll(".cn-nav-item")];
+  const targets=navItems.map(a=>document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  function setActive(id){
+    navItems.forEach(a=>a.classList.toggle("active",a.dataset.nav===id));
+  }
+  navItems.forEach(a=>a.addEventListener("click",()=>setActive(a.dataset.nav)));
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      if(visible){
+        const item=navItems.find(a=>a.getAttribute("href")==="#"+visible.target.id);
+        if(item)setActive(item.dataset.nav);
+      }
+    },{rootMargin:"-18% 0px -62% 0px",threshold:[0,.15,.35]});
+    targets.forEach(t=>observer.observe(t));
+  }
+})();
+</script>
+
+
+<nav class="cn-bottom-nav" aria-label="Main navigation">
+  <a class="cn-nav-item active" href="#top" data-nav="top"><span>⌂</span><small>Home</small></a>
+  <a class="cn-nav-item" href="#deploySection" data-nav="deploySection"><span>🚀</span><small>Deploy</small></a>
+  <a class="cn-nav-item" href="#automationStudio" data-nav="automationStudio"><span>⚙</span><small>Automation</small></a>
+  <a class="cn-nav-item" href="#activityCenter" data-nav="activityCenter"><span>▤</span><small>Activity</small></a>
+  <a class="cn-nav-item" href="#accountTools" data-nav="accountTools"><span>•••</span><small>More</small></a>
+</nav>
+<a class="cn-float-deploy" href="#deploySection" aria-label="Go to WhatsApp deployment"><span>＋</span><small>Deploy bot</small></a>
 </body>
 </html>
