@@ -639,6 +639,8 @@ async function startWhatsApp(instance) {
 
     sock.ev.on("messages.upsert", ({ messages, type }) => {
       void (async () => {
+        // Ignore events from sockets replaced during reconnect/deploy races.
+        if (generation !== instance.generation || instance.sock !== sock) return;
         if (type !== "notify") return;
 
         for (const msg of messages || []) {
@@ -836,6 +838,8 @@ async function startWhatsApp(instance) {
 
     sock.ev.on("call", calls => {
       void (async () => {
+        // An obsolete socket must not act on behalf of the current session.
+        if (generation !== instance.generation || instance.sock !== sock) return;
         if (!instance.state.anticall) return;
 
         for (const call of calls) {
@@ -1504,8 +1508,12 @@ app.delete("/api/scheduled-messages/:id", authenticate, async (req, res) => {
   }
 });
 
-// One process-local worker. Messages remain pending while WhatsApp is offline.
+// One process-local worker. Prevent overlapping polls when a database or
+// WhatsApp operation takes longer than the polling interval.
+let scheduledWorkerRunning = false;
 setInterval(async () => {
+  if (scheduledWorkerRunning) return;
+  scheduledWorkerRunning = true;
   try {
     const { data: due, error } = await supabase
       .from("bot_scheduled_messages")
@@ -1546,6 +1554,8 @@ setInterval(async () => {
     }
   } catch (error) {
     logger.error({ error: getErrorMessage(error) }, "SCHEDULED MESSAGE WORKER FAILED");
+  } finally {
+    scheduledWorkerRunning = false;
   }
 }, 15000);
 
