@@ -866,6 +866,58 @@ body{padding-bottom:88px}
   #snowCanvas{display:none!important}
 }
 
+
+/* Festive hero decorations — visible without an external image asset */
+.christmas-banner-img{display:none!important}
+.welcome{isolation:isolate;padding-right:clamp(150px,25vw,290px);min-height:310px}
+.welcome-content{max-width:670px}
+.cn-garland{
+  position:absolute;z-index:2;left:0;right:0;top:0;height:46px;
+  display:flex;align-items:flex-start;justify-content:space-around;
+  padding:3px 10px 0;pointer-events:none;
+  border-top:3px solid rgba(48,117,76,.9);
+  border-radius:0 0 50% 50%/0 0 45% 45%;
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.4));
+}
+.cn-garland span{font-size:clamp(15px,2.2vw,25px);animation:cn-bauble 2.8s ease-in-out infinite alternate}
+.cn-garland span:nth-child(2){animation-delay:.4s}
+.cn-garland span:nth-child(3){animation-delay:.8s}
+.cn-garland span:nth-child(4){animation-delay:1.2s}
+.cn-hero-tree{
+  position:absolute;z-index:1;right:clamp(12px,4vw,48px);bottom:14px;
+  width:clamp(118px,21vw,225px);display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;pointer-events:none;
+  filter:drop-shadow(0 12px 18px rgba(0,0,0,.4));
+}
+.cn-hero-tree .tree-star{color:#ffe18a;font-size:30px;text-shadow:0 0 18px #ffd66b;animation:cn-star 2s ease-in-out infinite alternate}
+.cn-hero-tree .tree-main{font-size:clamp(88px,15vw,160px);line-height:.95}
+.cn-hero-tree .tree-gifts{font-size:clamp(20px,3vw,32px);margin-top:-4px}
+@keyframes cn-bauble{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(5px) rotate(5deg)}}
+@keyframes cn-star{from{opacity:.65;transform:scale(.9)}to{opacity:1;transform:scale(1.12)}}
+.christmas-greeting{
+  border-color:rgba(255,211,119,.38);
+  background:
+    radial-gradient(circle at 88% 20%,rgba(255,203,89,.23),transparent 26%),
+    linear-gradient(105deg,rgba(92,24,59,.94),rgba(29,30,82,.96) 58%,rgba(11,56,76,.94));
+}
+@media(max-width:600px){
+  .welcome{padding:56px 20px 24px;min-height:330px}
+  .welcome-content{max-width:100%;position:relative;z-index:3}
+  .welcome h1,.welcome p,.user-info,.backend-line{max-width:72%}
+  .cn-hero-tree{right:4px;bottom:12px;width:115px;opacity:.94}
+  .cn-hero-tree .tree-main{font-size:92px}
+  .cn-hero-tree .tree-star{font-size:22px}
+  .cn-hero-tree .tree-gifts{font-size:18px}
+  .cn-garland{height:40px}
+}
+@media(max-width:390px){
+  .welcome h1,.welcome p,.user-info,.backend-line{max-width:100%}
+  .cn-hero-tree{opacity:.23;right:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .cn-garland span,.cn-hero-tree .tree-star{animation:none}
+}
+
 </style>
 </head>
 
@@ -902,6 +954,15 @@ body{padding-bottom:88px}
 <main class="container">
 
 <section class="welcome">
+
+  <div class="cn-garland" aria-hidden="true">
+    <span>🎄</span><span>🔔</span><span>🎀</span><span>🔔</span><span>🎄</span>
+  </div>
+  <div class="cn-hero-tree" aria-hidden="true">
+    <span class="tree-star">✦</span>
+    <span class="tree-main">🎄</span>
+    <span class="tree-gifts">🎁 🎁</span>
+  </div>
   <img
     class="christmas-banner-img"
     src="christmas-banner.png"
