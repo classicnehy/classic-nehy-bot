@@ -349,10 +349,76 @@ input::placeholder {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* CLASSIC NEHY — full traditional Christmas atmosphere */
+:root{
+ --cn-evergreen:#082719;--cn-pine:#0d3a27;--cn-ruby:#a9142b;
+ --cn-red:#d62839;--cn-gold:#f5c85b;--cn-ivory:#fff2cf;
+}
+html{scroll-behavior:smooth}
+body{
+ background:
+  radial-gradient(ellipse at 12% 12%,rgba(174,24,42,.24),transparent 36%),
+  radial-gradient(ellipse at 88% 25%,rgba(26,120,69,.32),transparent 40%),
+  radial-gradient(ellipse at 50% 100%,rgba(245,200,91,.13),transparent 48%),
+  linear-gradient(145deg,#03140d,#09291b 52%,#061b13)!important;
+}
+.cn-christmas-backdrop{
+ position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+}
+.cn-top-garland{
+ position:absolute;top:0;left:-2%;width:104%;height:54px;
+ display:flex;align-items:flex-start;justify-content:space-around;
+ padding-top:5px;color:#fff0c2;font-size:clamp(17px,2.6vw,27px);
+ white-space:nowrap;opacity:.98;
+ border-top:3px solid rgba(26,103,59,.9);
+ border-radius:0 0 50% 50%/0 0 35% 35%;
+ filter:drop-shadow(0 5px 7px rgba(0,0,0,.55));
+}
+.cn-bell-field{
+ position:absolute;inset:65px 0 0;
+ display:grid;grid-template-columns:repeat(5,1fr);
+ grid-auto-rows:minmax(95px,1fr);justify-items:center;align-items:center;
+ opacity:.18;filter:drop-shadow(0 0 12px rgba(245,200,91,.45));
+}
+.cn-bell-field span{
+ font-size:clamp(23px,4vw,48px);
+ animation:cn-bell-sway 5s ease-in-out infinite alternate;
+}
+.cn-bell-field span:nth-child(3n){animation-delay:-1.8s}
+.cn-bell-field span:nth-child(4n){transform:scale(.78);opacity:.75}
+.cn-side-tree{
+ position:absolute;right:1.5%;bottom:8%;font-size:clamp(80px,14vw,170px);
+ opacity:.17;filter:drop-shadow(0 0 20px rgba(245,200,91,.3));
+}
+@keyframes cn-bell-sway{from{transform:rotate(-9deg) translateY(-3px)}to{transform:rotate(9deg) translateY(5px)}}
+#christmas-effects,#snowCanvas{z-index:2!important;pointer-events:none}
+body>*:not(.cn-christmas-backdrop):not(#christmas-effects):not(#snowCanvas):not(.lights){position:relative;z-index:3}
+.lights{z-index:5!important}
+.cn-christmas-backdrop{z-index:1}
+header,.header{position:sticky;z-index:20}
+.cn-top-garland{z-index:1}
+.cn-bell-field{z-index:0}
+.cn-side-tree{z-index:0}
+@media(prefers-reduced-motion:reduce){.cn-bell-field span{animation:none}}
+
 </style>
 </head>
 
 <body>
+
+<div class="cn-christmas-backdrop" aria-hidden="true">
+  <div class="cn-top-garland">🎄 ✨ 🔔 🎀 🔔 ✨ 🎄 ✨ 🔔 🎀 🔔 ✨ 🎄</div>
+  <div class="cn-bell-field">
+    <span>🔔</span><span>🔔</span><span>🎄</span><span>🔔</span><span>✨</span>
+    <span>🎀</span><span>🔔</span><span>🎄</span><span>🔔</span><span>🎀</span>
+    <span>🔔</span><span>✨</span><span>🔔</span><span>🎄</span><span>🔔</span>
+    <span>🎀</span><span>🔔</span><span>✨</span><span>🔔</span><span>🎄</span>
+    <span>🔔</span><span>🎀</span><span>🔔</span><span>✨</span><span>🔔</span>
+  </div>
+  <div class="cn-side-tree">🎄</div>
+</div>
+
 
 <div id="christmas-effects" aria-hidden="true"></div>
 
