@@ -86,7 +86,11 @@ app.use(cors({
 app.use(express.json({ limit: "2mb" }));
 
 app.use((req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
+  // API and health responses can contain account-specific or live state.
+  // Keep those uncached, but allow the browser to reuse public website files.
+  if (req.path.startsWith("/api/") || req.path === "/health") {
+    res.setHeader("Cache-Control", "no-store");
+  }
   next();
 });
 
@@ -1673,7 +1677,20 @@ app.delete("/api/contacts/:id", authenticate, async (req, res) => {
 // STATIC WEBSITE
 // --------------------------------------------------
 
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, {
+  maxAge: "1d",
+  etag: true,
+  lastModified: true,
+  setHeaders(res, filePath) {
+    // HTML can be refreshed frequently after a deployment; images and other
+    // static files can be cached longer to avoid repeated downloads.
+    if (filePath.endsWith(".html")) {
+      res.setHeader("Cache-Control", "public, max-age=60, must-revalidate");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+    }
+  }
+}));
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
