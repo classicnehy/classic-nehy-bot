@@ -115,6 +115,7 @@ function createInstance(userId) {
     qrReady: false,
     ownerJid: null,
     reconnectTimer: null,
+    reconnectAttempts: 0,
     lastError: null,
     manuallyDisconnected: false,
     generation: 0,
@@ -473,7 +474,7 @@ async function startWhatsApp(instance) {
 
     sock.ev.on("connection.update", update => {
       void (async () => {
-        if (generation !== instance.generation) return;
+        if (generation !== instance.generation || instance.sock !== sock) return;
 
         const { connection, lastDisconnect, qr } = update;
 
@@ -489,7 +490,9 @@ async function startWhatsApp(instance) {
           try {
             // Finish rendering the QR image before resolving API waiters.
             // This prevents the QR-start endpoint racing ahead with null data.
-            instance.qr = await QRCode.toDataURL(qr);
+            const qrImage = await QRCode.toDataURL(qr);
+            if (generation !== instance.generation || instance.sock !== sock) return;
+            instance.qr = qrImage;
             instance.qrReady = true;
             resolvePairingWaiters(instance);
           } catch (error) {
@@ -501,6 +504,7 @@ async function startWhatsApp(instance) {
         if (connection === "open") {
           instance.connected = true;
           instance.connecting = false;
+          instance.reconnectAttempts = 0;
           instance.pairing = false;
           instance.pairingCode = null;
           instance.qr = null;
@@ -534,6 +538,9 @@ async function startWhatsApp(instance) {
         }
 
         if (connection === "close") {
+          // Ignore close events from an obsolete socket. A late event from an
+          // old connection must never tear down a newer healthy connection.
+          if (instance.sock !== sock || generation !== instance.generation) return;
           instance.connected = false;
           instance.connecting = false;
           instance.connectionState = "closed";
@@ -600,20 +607,17 @@ async function startWhatsApp(instance) {
 
           clearTimeout(instance.reconnectTimer);
 
+          // Exponential backoff avoids rapid reconnect loops and reduces
+          // duplicate-session conflicts when WhatsApp is temporarily unstable.
+          const delay = Math.min(30000, 2000 * (2 ** Math.min(instance.reconnectAttempts, 4)));
+          instance.reconnectAttempts += 1;
+          clearTimeout(instance.reconnectTimer);
           instance.reconnectTimer = setTimeout(() => {
-            if (
-              instance.manuallyDisconnected ||
-              instance.connected ||
-              instance.connecting
-            ) return;
-
+            if (instance.manuallyDisconnected || instance.connected || instance.connecting || instance.sock) return;
             startWhatsApp(instance).catch(error => {
-              logger.error({
-                userId: instance.userId,
-                error: getErrorMessage(error)
-              }, "RECONNECTION FAILED");
+              logger.error({ userId: instance.userId, error: getErrorMessage(error) }, "RECONNECTION FAILED");
             });
-          }, 5000);
+          }, delay);
         }
       })().catch(error => {
         logger.error({
